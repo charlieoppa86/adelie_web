@@ -119,7 +119,7 @@ export function ChatFeed(props: { lines: ChatLine[]; selfName?: string; onSelect
                       l.mine ? "text-coral-300" : l.role === "teacher" ? "text-brand-300" : l.role === "admin" ? "text-aurora-green" : "text-ink-200"
                     }`}
                   >
-                    {l.role === "teacher" && <span aria-label="강사">🎓 </span>}
+                    {l.role === "teacher" && <span aria-label="선생">🎓 </span>}
                     {l.name}
                   </button>
                   <span className="whitespace-pre-wrap break-words text-white">

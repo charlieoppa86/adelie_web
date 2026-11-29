@@ -4,7 +4,7 @@ import { MobileNotice } from "@/components/MobileNotice";
 
 export const metadata: Metadata = {
   title: { default: "남극캠퍼스.ai", template: "%s · 남극캠퍼스.ai" },
-  description: "강사 아델리와 학생 아델리가 함께 AI를 공부하는 남극 위의 가상 스터디룸",
+  description: "선생 아델리와 학생 아델리가 함께 AI를 공부하는 남극 위의 가상 스터디룸",
   icons: {
     icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }],
     apple: "/brand/apple-touch-icon.png",

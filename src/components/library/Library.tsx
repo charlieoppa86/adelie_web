@@ -30,7 +30,7 @@ import {
 } from "@/lib/library";
 import { DocEditor } from "./DocEditor";
 
-const ROLE_LABEL = { student: "학생", teacher: "강사", admin: "관리자" } as const;
+const ROLE_LABEL = { student: "학생", teacher: "선생", admin: "관리자" } as const;
 const ICONS = ["📄", "📱", "💻", "🖥️", "🤖", "💬", "🧠", "📚", "📝", "📊", "🎨", "🛠️", "🚀", "🔥", "✅", "🐧", "🧊", "❄️", "🎯", "💡"];
 const ORDER: Visibility[] = ["all", "teachers", "private"];
 
@@ -207,7 +207,7 @@ export function Library() {
               body={
                 staff
                   ? "왼쪽에서 자료를 고르거나 '+ 새 자료'로 만들어 보세요. 새 자료는 🔒 나만 보기로 시작하고, 준비되면 👩‍🏫 선생과 공유나 🌏 모두에게 공유로 바꿀 수 있어요."
-                  : "강사 아델리가 모두에게 공유한 수업 자료를 볼 수 있어요."
+                  : "선생 아델리가 모두에게 공유한 수업 자료를 볼 수 있어요."
               }
             />
           )}

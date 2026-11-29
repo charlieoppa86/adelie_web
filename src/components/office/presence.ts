@@ -47,7 +47,7 @@ function basePresence(p: PlayerState): Presence {
 
 export const ROLE_LABEL: Record<PlayerState["role"], string> = {
   student: "학생",
-  teacher: "강사",
+  teacher: "선생",
   admin: "관리자",
 };
 

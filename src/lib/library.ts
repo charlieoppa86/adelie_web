@@ -27,8 +27,8 @@ export type Visibility = "private" | "teachers" | "all";
 
 export const VISIBILITY: Record<Visibility, { icon: string; label: string; desc: string }> = {
   private: { icon: "🔒", label: "나만 보기", desc: "나만 볼 수 있어요 (초안)" },
-  teachers: { icon: "👩‍🏫", label: "선생과 공유", desc: "강사 · 관리자 아델리가 함께 보고 고칠 수 있어요" },
-  all: { icon: "🌏", label: "모두에게 공유", desc: "학생 아델리도 읽을 수 있어요 (고치기는 강사 · 관리자)" },
+  teachers: { icon: "👩‍🏫", label: "선생과 공유", desc: "선생 · 관리자 아델리가 함께 보고 고칠 수 있어요" },
+  all: { icon: "🌏", label: "모두에게 공유", desc: "학생 아델리도 읽을 수 있어요 (고치기는 선생 · 관리자)" },
 };
 
 export interface LibraryDoc {
