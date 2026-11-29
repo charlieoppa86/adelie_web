@@ -14,7 +14,7 @@ import {
   deleteLecture,
   fmtDay,
   fmtTime,
-  today,
+  isOver,
   updateLecture,
   watchSchedule,
   weekdayOf,
@@ -25,6 +25,19 @@ import {
 import { SCHEDULE_BOARD } from "@/shared/officeMap";
 
 const SHOWN = 3;
+const TICK_MS = 60_000;
+
+/** 지금 시각 (1분마다 갱신) — 처음 그릴 때(미리 만드는 HTML 포함)는 null 이라 시각을 읽지 않음 */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = window.setInterval(tick, TICK_MS);
+    return () => window.clearInterval(t);
+  }, []);
+  return now;
+}
 
 /** 맵 클릭(이동)으로 번지지 않게 */
 const stop = (e: React.PointerEvent) => e.stopPropagation();
@@ -76,8 +89,9 @@ export function ScheduleBoard({
   onAdd: () => void;
 }) {
   const { x, y, w, h } = SCHEDULE_BOARD;
-  // 오늘 날짜는 목록을 받은 뒤(브라우저)에만 읽음 — 미리 만드는 HTML 에서는 목록이 없으므로 날짜를 읽지 않음
-  const upcoming = list ? list.filter((l) => l.date >= today()) : [];
+  // 시작 뒤 12시간이 지난 강의는 판에서 내림 (DB 에는 남음). 1분마다 다시 확인
+  const now = useNow();
+  const upcoming = list && now !== null ? list.filter((l) => !isOver(l, now)) : [];
   const more = upcoming.length - SHOWN;
 
   return (
@@ -104,7 +118,7 @@ export function ScheduleBoard({
       </div>
       <span className="pointer-events-none mx-2 h-1 shrink-0 rounded-full bg-[#e6f6fc]/80" />
       <button type="button" onClick={onOpen} className="flex flex-1 flex-col justify-center gap-[3px] px-3 text-left" aria-label="강의 일정 전체 보기">
-        {list === null ? (
+        {list === null || now === null ? (
           <span className="text-center text-xs text-[#bfe6f6]">불러오는 중…</span>
         ) : upcoming.length === 0 ? (
           <span className="text-center text-xs text-[#bfe6f6]">예정된 강의가 없어요</span>
@@ -225,7 +239,9 @@ export function ScheduleDialog({
   const [editing, setEditing] = useState<string | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const t = today();
+  const now = useNow() ?? 0;
+  // 지난 강의(시작 뒤 12시간)는 학생에게는 숨기고, 강사 · 관리자에게는 흐리게 보여 줌 (고치거나 지울 수 있게)
+  const shown = (list ?? []).filter((l) => canEdit || !isOver(l, now));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -278,12 +294,12 @@ export function ScheduleDialog({
           <p className="px-5 py-10 text-center text-sm text-coral-300">강의 일정을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>
         ) : list === null ? (
           <p className="px-5 py-10 text-center text-sm text-ink-300">불러오는 중…</p>
-        ) : list.length === 0 ? (
-          <p className="px-5 py-10 text-center text-sm text-ink-300">아직 등록된 강의가 없어요.</p>
+        ) : shown.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-ink-300">예정된 강의가 없어요.</p>
         ) : (
           <ul className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
-            {list.map((l) => {
-              const past = l.date < t;
+            {shown.map((l) => {
+              const past = isOver(l, now);
               if (editing === l.id)
                 return (
                   <li key={l.id} className="rounded-xl bg-white/5 px-3 py-3">
@@ -303,7 +319,7 @@ export function ScheduleDialog({
                   <span className="min-w-0 flex-1 truncate text-ink-200" title={l.place || undefined}>
                     {l.place ? `📍 ${l.place}` : ""}
                   </span>
-                  {past && <span className="text-[11px] text-ink-400">지난 강의</span>}
+                  {past && <span className="text-[11px] text-ink-400">지난 강의 · 판에서 내려감</span>}
                   {canEdit && (
                     <span className="flex shrink-0 gap-1">
                       {confirmDel === l.id ? (
