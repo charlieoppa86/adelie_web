@@ -354,9 +354,10 @@ function GiftPile() {
   );
 }
 
-type XmasKind = "tree" | "treeSmall" | "snowman" | "rudolph" | "santa" | "gifts";
+type XmasKind = "tree" | "treeMid" | "treeSmall" | "snowman" | "rudolph" | "santa" | "gifts";
 const XMAS_SIZE: Record<XmasKind, [number, number]> = {
   tree: [96, 196],
+  treeMid: [76, 155],
   treeSmall: [64, 131],
   snowman: [54, 82],
   rudolph: [64, 70],
@@ -371,20 +372,26 @@ const XMAS_ITEMS: { kind: XmasKind; x: number; y: number }[] = [
   { kind: "rudolph", x: 830, y: 798 },
   { kind: "santa", x: 1046, y: 798 },
   { kind: "gifts", x: 1466, y: 794 },
+  // 집중 개인석: 책상 열 사이 통로 아래 끝에 트리 2그루(선물 포함) + 방 양쪽 가장자리 선물 더미
+  { kind: "treeMid", x: 338, y: 796 },
+  { kind: "treeMid", x: 566, y: 796 },
+  { kind: "gifts", x: 134, y: 520 },
+  { kind: "gifts", x: 772, y: 380 },
+  { kind: "gifts", x: 772, y: 650 },
 ];
 
 export const XmasProps = memo(function XmasProps() {
   return (
     <>
-      {XMAS_ITEMS.map((it) => {
+      {XMAS_ITEMS.map((it, i) => {
         const [w, h] = XMAS_SIZE[it.kind];
         return (
           <div
-            key={it.kind}
+            key={i}
             className="pointer-events-none absolute"
             style={{ left: it.x - w / 2, top: it.y - h, width: w, height: h, zIndex: Math.round(it.y) }}
           >
-            {it.kind === "tree" ? (
+            {it.kind === "tree" || it.kind === "treeMid" ? (
               <Tree />
             ) : it.kind === "treeSmall" ? (
               <Tree gifts={false} />
