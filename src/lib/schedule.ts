@@ -1,5 +1,5 @@
 /**
- * 📅 강의 일정 — Firestore schedule/{id} { date: "YYYY-MM-DD", time: "HH:mm", mode: "offline" | "online" }
+ * 📅 강의 일정 — Firestore schedule/{id} { date: "YYYY-MM-DD", time: "HH:mm", mode: "offline" | "online", place: string }
  * 로그인하면 누구나 읽기, 강사 · 관리자만 넣기 · 고치기 · 지우기 (firebase/firestore.rules).
  * 요일은 날짜에서 계산하므로 따로 저장하지 않음 (날짜와 요일이 어긋날 일이 없음)
  */
@@ -15,7 +15,11 @@ export interface Lecture {
   date: string;
   time: string;
   mode: LectureMode;
+  /** 장소 (오프라인: 강의실 · 주소, 온라인: 줌 · 미트 등). 비어 있을 수 있음 */
+  place: string;
 }
+
+export const PLACE_MAX = 60;
 
 export type LectureInput = Omit<Lecture, "id">;
 
@@ -55,7 +59,7 @@ export function watchSchedule(cb: (list: Lecture[]) => void, onError: (e: Error)
         snap.docs
           .map((s) => {
             const d = s.data();
-            return { id: s.id, date: String(d.date), time: String(d.time), mode: d.mode === "online" ? "online" : "offline" } as Lecture;
+            return { id: s.id, date: String(d.date), time: String(d.time), mode: d.mode === "online" ? "online" : "offline", place: String(d.place ?? "") } as Lecture;
           })
           .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)),
       ),
@@ -63,14 +67,16 @@ export function watchSchedule(cb: (list: Lecture[]) => void, onError: (e: Error)
   );
 }
 
+const clean = (v: LectureInput): LectureInput => ({ ...v, place: v.place.trim().slice(0, PLACE_MAX) });
+
 const stamp = (by: { uid: string; name: string }) => ({ updatedBy: by.uid, updatedByName: by.name, updatedAt: serverTimestamp() });
 
 export function addLecture(input: LectureInput, by: { uid: string; name: string }) {
-  return addDoc(collection(firestore(), "schedule"), { ...input, ...stamp(by) });
+  return addDoc(collection(firestore(), "schedule"), { ...clean(input), ...stamp(by) });
 }
 
 export function updateLecture(id: string, input: LectureInput, by: { uid: string; name: string }) {
-  return setDoc(doc(firestore(), "schedule", id), { ...input, ...stamp(by) });
+  return setDoc(doc(firestore(), "schedule", id), { ...clean(input), ...stamp(by) });
 }
 
 export function deleteLecture(id: string) {

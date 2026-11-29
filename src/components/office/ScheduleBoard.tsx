@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { ensureRoleSynced, type Me } from "@/lib/library";
 import {
   MODE_LABEL,
+  PLACE_MAX,
   addLecture,
   deleteLecture,
   fmtDay,
@@ -111,7 +112,10 @@ export function ScheduleBoard({
           upcoming.slice(0, SHOWN).map((l, i) => (
             <span key={l.id} className="flex items-center gap-1.5 text-[12px] font-bold text-white">
               <span className={i === 0 ? "text-[#ffd66b]" : "text-[#8fd1ec]"}>{i === 0 ? "▶" : "•"}</span>
-              <span className="flex-1 truncate">{label(l)}</span>
+              <span className="flex-1 truncate" title={l.place || undefined}>
+                {label(l)}
+                {l.place && <span className="ml-1 text-[11px] font-semibold text-[#bfe6f6]">· {l.place}</span>}
+              </span>
               <ModeTag mode={l.mode} />
             </span>
           ))
@@ -122,7 +126,7 @@ export function ScheduleBoard({
   );
 }
 
-const EMPTY: LectureInput = { date: "", time: "13:00", mode: "offline" };
+const EMPTY: LectureInput = { date: "", time: "13:00", mode: "offline", place: "" };
 
 function LectureForm({
   initial,
@@ -173,6 +177,17 @@ function LectureForm({
           ))}
         </div>
       </fieldset>
+      <label className="flex w-full flex-col gap-1 text-[11px] font-bold text-ink-300">
+        장소
+        <input
+          type="text"
+          value={v.place}
+          maxLength={PLACE_MAX}
+          placeholder={v.mode === "offline" ? "예: 강남 스터디룸 3층" : "예: 줌 (링크는 스터디 LIVE 에서)"}
+          onChange={(e) => setV({ ...v, place: e.target.value })}
+          className={input}
+        />
+      </label>
       <div className="ml-auto flex gap-1.5">
         <button type="button" onClick={onCancel} className="rounded-full px-3 py-1.5 text-sm text-ink-300 hover:bg-white/10">
           취소
@@ -251,7 +266,7 @@ export function ScheduleDialog({
           <div className="flex-1">
             <p className="text-lg font-extrabold">📅 강의 일정</p>
             <p className="mt-1 text-sm text-ink-300">
-              {canEdit ? "수업 일자 · 시간 · 온/오프라인을 넣고 고칠 수 있어요. 요일은 날짜에 맞춰 자동으로 정해져요." : "다가오는 수업 일정이에요."}
+              {canEdit ? "수업 일자 · 시간 · 온/오프라인 · 장소를 넣고 고칠 수 있어요. 요일은 날짜에 맞춰 자동으로 정해져요." : "다가오는 수업 일정이에요."}
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="닫기" className="rounded-full px-2 py-1 text-ink-300 hover:bg-white/10 hover:text-white">
@@ -273,7 +288,7 @@ export function ScheduleDialog({
                 return (
                   <li key={l.id} className="rounded-xl bg-white/5 px-3 py-3">
                     <LectureForm
-                      initial={{ date: l.date, time: l.time, mode: l.mode }}
+                      initial={{ date: l.date, time: l.time, mode: l.mode, place: l.place }}
                       submit="저장"
                       busy={busy}
                       onCancel={() => setEditing(null)}
@@ -283,11 +298,14 @@ export function ScheduleDialog({
                 );
               return (
                 <li key={l.id} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm ${past ? "opacity-45" : ""}`}>
-                  <span className="w-28 font-bold text-white">{label(l)}</span>
+                  <span className="w-28 shrink-0 font-bold text-white">{label(l)}</span>
                   <ModeTag mode={l.mode} />
+                  <span className="min-w-0 flex-1 truncate text-ink-200" title={l.place || undefined}>
+                    {l.place ? `📍 ${l.place}` : ""}
+                  </span>
                   {past && <span className="text-[11px] text-ink-400">지난 강의</span>}
                   {canEdit && (
-                    <span className="ml-auto flex gap-1">
+                    <span className="flex shrink-0 gap-1">
                       {confirmDel === l.id ? (
                         <>
                           <span className="self-center text-xs text-coral-300">지울까요?</span>

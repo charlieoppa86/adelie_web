@@ -182,6 +182,7 @@ const lec = (uid: string, name: string, extra: Record<string, unknown> = {}) => 
   date: "2026-11-29",
   time: "13:00",
   mode: "offline",
+  place: "강남 스터디룸 3층",
   updatedBy: uid,
   updatedByName: name,
   updatedAt: serverTimestamp(),
@@ -194,6 +195,13 @@ await check("관리자가 일정 넣기", () => assertSucceeds(setDoc(doc(fs(adm
 await check("잘못된 날짜 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { date: "2026-13-01" }))));
 await check("잘못된 시간 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { time: "25:00" }))));
 await check("잘못된 온/오프라인 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { mode: "hybrid" }))));
+await check("장소 없이 쓰면 거부", () => {
+  const noPlace: Record<string, unknown> = lec("teacher1", "강사1");
+  delete noPlace.place;
+  return assertFails(setDoc(doc(fs(t1), "schedule/l3"), noPlace));
+});
+await check("장소가 너무 길면 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { place: "가".repeat(61) }))));
+await check("장소는 비워 둘 수 있음", () => assertSucceeds(setDoc(doc(fs(t1), "schedule/l4"), lec("teacher1", "강사1", { place: "" }))));
 await check("모르는 필드 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { title: "x" }))));
 await check("남의 이름(updatedBy)으로 쓰면 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher2", "강사2"))));
 await check("학생도 일정 읽기", () => assertSucceeds(getDocs(collection(fs(stu), "schedule"))));
