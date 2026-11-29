@@ -1,0 +1,12 @@
+{
+  "firestore": { "rules": "firebase/firestore.rules" },
+  "storage": { "rules": "firebase/storage.rules" },
+  "emulators": {
+    "firestore": { "port": 8180 },
+    "storage": { "port": 9399 },
+    "hub": { "port": 4720 },
+    "logging": { "port": 4730 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

@@ -1,16 +1,22 @@
 /**
  * 📚 자료실 보안 규칙 검증 (Firestore library · roles + Storage library/)
- * 실행: npm run test:library  (Firestore · Storage 에뮬레이터를 잠깐 띄워 실행하고 끕니다)
+ * 실행: npm run test:library  (테스트 전용 Firestore · Storage 에뮬레이터를 다른 포트(firebase.test.json)로 잠깐 띄워 실행하고 끕니다.
+ *   npm run dev 가 켜져 있어도 됨 — 개발용 에뮬레이터에 붙여 돌리면 Storage 규칙의 Firestore 조회가 다른 프로젝트를 봐서 이미지 테스트가 실패함)
  */
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestContext } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { deleteObject, ref as sref, uploadBytes } from "firebase/storage";
 
+// emulators:exec 가 알려 주는 주소를 씀 (없으면 기본 포트)
+const hostPort = (v: string | undefined, port: number) => {
+  const [h, p] = (v ?? `127.0.0.1:${port}`).split(":");
+  return { host: h, port: Number(p) };
+};
 const env = await initializeTestEnvironment({
   projectId: "demo-adelie-library",
-  firestore: { rules: readFileSync("firebase/firestore.rules", "utf8"), host: "127.0.0.1", port: 8080 },
-  storage: { rules: readFileSync("firebase/storage.rules", "utf8"), host: "127.0.0.1", port: 9199 },
+  firestore: { rules: readFileSync("firebase/firestore.rules", "utf8"), ...hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080) },
+  storage: { rules: readFileSync("firebase/storage.rules", "utf8"), ...hostPort(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 9199) },
 });
 await env.clearFirestore();
 await env.clearStorage();
