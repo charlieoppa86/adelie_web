@@ -3,6 +3,7 @@
  * 모두 정적 SVG이고, 움직임은 CSS 애니메이션 몇 개(오로라·전구·유빙·김·물고기)만 씁니다.
  */
 import { memo } from "react";
+import { CafeTableXmas, CounterXmas, DeskXmas, TallTableXmas, XMAS_BULBS, XMAS_REPLACES, XmasProps, XmasWall } from "./Christmas";
 import { DIVIDER_SEGMENTS, FLOOR_TRANSFORM, PROPS, SEATS, WALL_BASE, WORLD, ZONES, fy, type MapProp } from "@/shared/officeMap";
 
 const SNOW = "#fbfeff";
@@ -15,7 +16,7 @@ const CLIFF_TOP =
 /* ============================================================
    바닥 레이어
    ============================================================ */
-export const MapFloor = memo(function MapFloor() {
+export const MapFloor = memo(function MapFloor({ xmas = false }: { xmas?: boolean }) {
   const { w, h } = WORLD;
   const [focus, standing] = ZONES;
   // 바닥 그림은 처음 설계 좌표(빙벽 밑선 200 ~ 아래 962)로 그리고 FLOOR_TRANSFORM 으로 세로를 줄임
@@ -265,7 +266,7 @@ export const MapFloor = memo(function MapFloor() {
             cx={x}
             cy={y}
             r="5"
-            fill={["#ffd66b", "#f6a894", "#ffcf7a"][i % 3]}
+            fill={(xmas ? XMAS_BULBS : ["#ffd66b", "#f6a894", "#ffcf7a"])[i % 3]}
             className="twinkle"
             style={{ animationDelay: `${(i % 5) * 0.4}s` }}
           />
@@ -296,8 +297,11 @@ export const MapFloor = memo(function MapFloor() {
       </g>
       {/* 입구 문패: 얼음판 앞면에 새김 (펭귄 이름표와 겹치지 않게 바닥 아래) */}
       <text x="938" y={fy(984)} textAnchor="middle" fontSize="11" fontWeight="800" fill="#eaf8fe" letterSpacing="1">
-        🐧 입구 · WELCOME
+        {xmas ? "🎄 입구 · MERRY CHRISTMAS" : "🐧 입구 · WELCOME"}
       </text>
+
+      {/* 연말 장식: 빙벽 가랜드 · 리스 · 양말 · 이글루 전구 (Christmas.tsx) */}
+      {xmas && <XmasWall />}
     </svg>
   );
 });
@@ -315,7 +319,7 @@ const SIZE: Record<MapProp["kind"], [number, number]> = {
   lantern: [40, 120],
 };
 
-function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) {
+function PropSvg({ kind, variant, xmas }: { kind: MapProp["kind"]; variant: number; xmas: boolean }) {
   const [w, h] = SIZE[kind];
   const common = { width: w, height: h, viewBox: `0 0 ${w} ${h}`, "aria-hidden": true, overflow: "visible" } as const;
   switch (kind) {
@@ -330,6 +334,7 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
           <path d="M20 50l14 24M60 50l10 20M100 52l12 22" stroke="#bfe6f7" strokeWidth="3" strokeLinecap="round" />
           <rect x="8" y="34" width="120" height="20" rx="6" fill="#e6f6fc" stroke="#fff" strokeWidth="2" />
           <path d="M14 36q12 -6 24 0t24 0t24 0t24 0t14 0" stroke={SNOW} strokeWidth="5" strokeLinecap="round" fill="none" />
+          {xmas && <DeskXmas variant={variant} />}
           {variant % 3 === 0 && (
             <g>
               <circle cx="112" cy="26" r="16" fill="#ffd66b" opacity=".25" />
@@ -369,6 +374,7 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
           <ellipse cx="40" cy="28" rx="38" ry="12" fill="#e6f6fc" stroke="#fff" strokeWidth="2" />
           <path d="M8 26q8 -8 18 -6q8 -6 18 -2q10 -4 20 2q8 0 10 4" stroke={SNOW} strokeWidth="5" strokeLinecap="round" fill="none" />
           <rect x="30" y="20" width="18" height="12" rx="2" fill="#ffd66b" transform="rotate(-10 39 26)" />
+          {xmas && <TallTableXmas />}
         </svg>
       );
     case "cafeTable":
@@ -386,6 +392,7 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
           <circle cx="62" cy="24" r="8" fill="#fff8ef" stroke="#e8dccb" />
           <circle cx="60" cy="22" r="3" fill="#c98b52" />
           <circle cx="66" cy="25" r="3" fill="#c98b52" />
+          {xmas && <CafeTableXmas />}
         </svg>
       );
     case "snowBench":
@@ -396,9 +403,9 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
           <rect x="0" y="8" width="320" height="44" rx="16" fill={SNOW} stroke="#d6eaf4" strokeWidth="2" />
           <path d="M80 10V50M160 10V50M240 10V50M0 30H320" stroke="#e1eef5" strokeWidth="2" />
           {[
-            [34, "#ec7a5f"],
-            [128, "#ffd66b"],
-            [222, "#ec7a5f"],
+            [34, xmas ? "#e5484d" : "#ec7a5f"],
+            [128, xmas ? "#2f9663" : "#ffd66b"],
+            [222, xmas ? "#e5484d" : "#ec7a5f"],
           ].map(([x, c]) => (
             <g key={x as number}>
               <rect x={x as number} y="4" width="64" height="40" rx="8" fill={c as string} />
@@ -444,6 +451,7 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
           <path d="M40 30V14Q40 4 54 4Q68 4 68 14V30Z" fill="#ec7a5f" />
           <path d="M68 14q12 2 12 12" stroke="#ec7a5f" strokeWidth="5" fill="none" strokeLinecap="round" />
           <path d="M52 2q2 -6 0 -12M58 2q2 -6 0 -12" stroke="#fff" strokeWidth="2" fill="none" className="steam" />
+          {xmas && <CounterXmas />}
           <rect x="92" y="8" width="16" height="24" rx="4" fill="#2fa8d9" />
           {/* 쿠키 유리병 */}
           <rect x="150" y="6" width="56" height="26" rx="8" fill="#eaf8fe" opacity=".85" stroke="#a9ddf1" />
@@ -484,10 +492,11 @@ function PropSvg({ kind, variant }: { kind: MapProp["kind"]; variant: number }) 
 }
 
 /** 소품 하나를 바닥 중앙(x, y) 기준으로 배치. zIndex는 y (펭귄과 깊이 정렬) */
-export const MapProps = memo(function MapProps() {
+export const MapProps = memo(function MapProps({ xmas = false }: { xmas?: boolean }) {
   return (
     <>
       {PROPS.map((p, i) => {
+        if (xmas && XMAS_REPLACES.has(p.id)) return null;
         const [w, h] = SIZE[p.kind];
         return (
           <div
@@ -495,10 +504,11 @@ export const MapProps = memo(function MapProps() {
             className="pointer-events-none absolute"
             style={{ left: p.x - w / 2, top: p.y - h, width: w, height: h, zIndex: Math.round(p.y) }}
           >
-            <PropSvg kind={p.kind} variant={i} />
+            <PropSvg kind={p.kind} variant={i} xmas={xmas} />
           </div>
         );
       })}
+      {xmas && <XmasProps />}
     </>
   );
 });

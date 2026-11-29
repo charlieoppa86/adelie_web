@@ -24,6 +24,7 @@ import { AttendancePanel } from "./AttendancePanel";
 import { Avatar, LABEL_Z, type AvatarPart, type Bubble } from "./Avatar";
 import { CHAT_KEEP, ChatFeed, type ChatLine, type ChatLineInput } from "./ChatFeed";
 import { Composer, type ComposerHandle } from "./Composer";
+import { useXmas } from "./Christmas";
 import { Landscape } from "./Landscape";
 import { CreateLectureDialog, EndLectureDialog, LecturePlayer, LectureScreen, formatEndsAt, openLectureWindow } from "./LectureScreen";
 import { LibraryBoard, LibraryListDialog, useSharedLibrary } from "./LibraryBoard";
@@ -179,6 +180,7 @@ export function Office() {
     window.setTimeout(() => setJumping({}), 800);
   }, []);
   const { weather, preview: previewWeather } = useHourlyWeather(clockOffset, jumpAll);
+  const xmas = useXmas(clockOffset);
 
   const upsert = useCallback((p: PlayerState) => {
     const cur = pos.current.get(p.id);
@@ -1009,7 +1011,7 @@ export function Office() {
           >
             <div ref={worldRef} className="absolute left-0 top-0 origin-top-left" style={{ width: LANDSCAPE.w, height: LANDSCAPE.h }}>
               {/* 남극 풍경 (빙하 · 설산 · 바다 · 동물) */}
-              <Landscape />
+              <Landscape xmas={xmas} />
               {/* 매시간 날씨 — 풍경 전체 (펭귄 위 · 이름표 아래) */}
               <div className="pointer-events-none absolute inset-0" style={{ zIndex: LABEL_Z - 100 }}>
                 <WeatherLayer weather={weather} />
@@ -1017,8 +1019,8 @@ export function Office() {
 
               {/* 공부 캠프: z-index 없이 배치해 안의 펭귄 · 소품이 날씨 · 이름표와 함께 깊이 정렬됨 */}
               <div className="absolute" style={{ left: CAMP_OFFSET.x, top: CAMP_OFFSET.y, width: WORLD.w, height: WORLD.h }}>
-                <MapFloor />
-                <MapProps />
+                <MapFloor xmas={xmas} />
+                <MapProps xmas={xmas} />
                 <LibraryBoard count={shared.docs?.length ?? null} onOpen={() => setLibraryOpen(true)} />
                 <ScheduleBoard
                   list={schedule.list}

@@ -5,12 +5,13 @@
  */
 import { memo } from "react";
 import { CAMP_BOTTOM, CAMP_OFFSET, LANDSCAPE } from "@/shared/officeMap";
+import { PenguinHat, XmasSky } from "./Christmas";
 
 const SNOW = "#fbfeff";
 const INK = "#1a2436";
 
 /* ---------------- 동물 ---------------- */
-function Emperor({ x, y, s = 1, flip = false }: { x: number; y: number; s?: number; flip?: boolean }) {
+function Emperor({ x, y, s = 1, flip = false, hat = false }: { x: number; y: number; s?: number; flip?: boolean; hat?: boolean }) {
   return (
     <g transform={`translate(${x} ${y}) scale(${flip ? -s : s} ${s})`}>
       <ellipse cx="0" cy="0" rx="11" ry="3" fill="#7cc4e4" opacity=".45" />
@@ -21,6 +22,7 @@ function Emperor({ x, y, s = 1, flip = false }: { x: number; y: number; s?: numb
       <path d="M5 -40l8 2l-8 1.5z" fill={INK} />
       <path d="M6 -38.6l5 1" stroke="#ff9f5a" strokeWidth="1.2" />
       <path d="M-9 -24q-5 10 -2 18" stroke={INK} strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      {hat && <PenguinHat />}
     </g>
   );
 }
@@ -93,7 +95,7 @@ function Floe({ x, y, rx, ry = rx * 0.4 }: { x: number; y: number; rx: number; r
 }
 
 /* ---------------- 풍경 ---------------- */
-export const Landscape = memo(function Landscape() {
+export const Landscape = memo(function Landscape({ xmas = false }: { xmas?: boolean }) {
   const { w, h } = LANDSCAPE;
   const cx1 = CAMP_OFFSET.x + 78; // 캠프 빙붕 왼쪽 끝
   const cx2 = CAMP_OFFSET.x + 1522; // 오른쪽 끝
@@ -202,7 +204,7 @@ export const Landscape = memo(function Landscape() {
       </g>
       {/* 고원을 걷는 황제펭귄 행렬 */}
       {[0, 1, 2, 3, 4].map((i) => (
-        <Emperor key={i} x={300 + i * 22} y={cyT - 10 + (i % 2) * 3} s={0.45} />
+        <Emperor hat={xmas} key={i} x={300 + i * 22} y={cyT - 10 + (i % 2) * 3} s={0.45} />
       ))}
 
       {/* ---- 왼쪽: 바다로 흘러내리는 빙하 + 황제펭귄 무리 ---- */}
@@ -219,13 +221,13 @@ export const Landscape = memo(function Landscape() {
       {/* 황제펭귄 무리 · 새끼 */}
       <g>
         <ellipse cx="140" cy="600" rx="120" ry="40" fill="#e3f1f8" />
-        <Emperor x={70} y={580} s={1.05} />
-        <Emperor x={104} y={568} s={0.95} flip />
-        <Emperor x={150} y={590} s={1.1} />
-        <Emperor x={196} y={575} flip />
-        <Emperor x={232} y={600} s={0.9} />
-        <Emperor x={84} y={628} s={1.05} flip />
-        <Emperor x={176} y={634} s={1.0} />
+        <Emperor hat={xmas} x={70} y={580} s={1.05} />
+        <Emperor hat={xmas} x={104} y={568} s={0.95} flip />
+        <Emperor hat={xmas} x={150} y={590} s={1.1} />
+        <Emperor hat={xmas} x={196} y={575} flip />
+        <Emperor hat={xmas} x={232} y={600} s={0.9} />
+        <Emperor hat={xmas} x={84} y={628} s={1.05} flip />
+        <Emperor hat={xmas} x={176} y={634} s={1.0} />
         <Chick x={124} y={600} />
         <Chick x={212} y={620} delay={0.6} />
         <Chick x={52} y={612} delay={1.1} />
@@ -278,8 +280,8 @@ export const Landscape = memo(function Landscape() {
       </g>
       <g className="bob" style={{ animationDelay: ".9s" }}>
         <Floe x={60} y={1100} rx={36} />
-        <Emperor x={52} y={1098} s={0.7} />
-        <Emperor x={72} y={1100} s={0.65} flip />
+        <Emperor hat={xmas} x={52} y={1098} s={0.7} />
+        <Emperor hat={xmas} x={72} y={1100} s={0.65} flip />
       </g>
       <g className="bob" style={{ animationDelay: "2.2s" }}>
         <Floe x={1890} y={1000} rx={44} />
@@ -342,6 +344,9 @@ export const Landscape = memo(function Landscape() {
           fill="none"
         />
       ))}
+
+      {/* ---- 연말: 설산 별 · 산타 썰매 · 기지 트리 (Christmas.tsx) ---- */}
+      {xmas && <XmasSky baseY={cyT - 6} />}
 
       {/* ---- 하늘을 나는 새들 ---- */}
       <g className="bird-glide">
