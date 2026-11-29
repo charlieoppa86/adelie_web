@@ -27,6 +27,7 @@ import { Composer, type ComposerHandle } from "./Composer";
 import { Landscape } from "./Landscape";
 import { CreateLectureDialog, EndLectureDialog, LecturePlayer, LectureScreen, formatEndsAt, openLectureWindow } from "./LectureScreen";
 import { LibraryBoard, LibraryListDialog, useSharedLibrary } from "./LibraryBoard";
+import { ScheduleBoard, ScheduleDialog, useSchedule } from "./ScheduleBoard";
 import { StudyLoading } from "./StudyLoading";
 import { Penguin } from "@/components/penguin/Penguin";
 import { MapFloor, MapProps } from "./MapArt";
@@ -725,6 +726,15 @@ export function Office() {
   const isAdmin = me?.role === "admin";
   const shared = useSharedLibrary(!!selfId);
   const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+  const isStaff = me?.role === "admin" || me?.role === "teacher";
+  const schedule = useSchedule(!!selfId);
+  /** 강의 일정 창: null = 닫힘, "view" = 보기, "add" = 바로 추가 */
+  const [scheduleOpen, setScheduleOpen] = useState<null | "view" | "add">(null);
+  const closeSchedule = useCallback(() => setScheduleOpen(null), []);
+  const scheduleMe = useMemo(
+    () => (me && selfId ? { uid: selfId, name: me.name, role: me.role } : null),
+    [me?.name, me?.role, selfId], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
   /* ---------- 로딩 화면 ---------- */
   useEffect(() => {
@@ -740,7 +750,8 @@ export function Office() {
     const t = window.setTimeout(() => setDataTimedOut(true), 8000);
     return () => window.clearTimeout(t);
   }, [joined]);
-  const dataReady = broadcastLoaded && (shared.docs !== null || shared.error) && weather !== null && fontsReady;
+  const dataReady =
+    broadcastLoaded && (shared.docs !== null || shared.error) && (schedule.list !== null || schedule.error) && weather !== null && fontsReady;
   const booted = joined && (dataReady || dataTimedOut);
   const loadingStep = !accountReady ? "account" : !joined ? "room" : "data";
   const watchLecture = () => {
@@ -1009,6 +1020,12 @@ export function Office() {
                 <MapFloor />
                 <MapProps />
                 <LibraryBoard count={shared.docs?.length ?? null} onOpen={() => setLibraryOpen(true)} />
+                <ScheduleBoard
+                  list={schedule.list}
+                  canEdit={isStaff && conn === "ready"}
+                  onOpen={() => setScheduleOpen("view")}
+                  onAdd={() => setScheduleOpen("add")}
+                />
                 <LectureScreen
                   broadcast={broadcast}
                   isAdmin={isAdmin && conn === "ready"}
@@ -1197,6 +1214,16 @@ export function Office() {
                   setCreateOpen(false);
                   showToast(`${mode === "live" ? "🔴 LIVE" : "▶ 기존 영상"} 강의를 시작했어요 (${formatEndsAt(endsAt)}에 자동 종료).`);
                 }}
+              />
+            )}
+            {scheduleOpen && (
+              <ScheduleDialog
+                list={schedule.list}
+                error={schedule.error}
+                me={scheduleMe}
+                startAdding={scheduleOpen === "add"}
+                onClose={closeSchedule}
+                onToast={showToast}
               />
             )}
             {libraryOpen && <LibraryListDialog docs={shared.docs} error={shared.error} onClose={closeLibrary} />}

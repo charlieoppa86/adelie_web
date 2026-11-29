@@ -177,6 +177,32 @@ await check("관리자가 남의 공유 자료 지우기", () => assertSucceeds(
 await check("다른 강사가 남의 공유 자료 지우기", () => assertSucceeds(deleteDoc(doc(fs(t1), "library/t2doc2"))));
 await check("학생은 남의 공유 자료 못 지움", () => assertFails(deleteDoc(doc(fs(stu), "library/a1"))));
 
+console.log("강의 일정");
+const lec = (uid: string, name: string, extra: Record<string, unknown> = {}) => ({
+  date: "2026-11-29",
+  time: "13:00",
+  mode: "offline",
+  updatedBy: uid,
+  updatedByName: name,
+  updatedAt: serverTimestamp(),
+  ...extra,
+});
+await check("학생은 일정을 못 넣음", () => assertFails(setDoc(doc(fs(stu), "schedule/s1"), lec("student", "학생"))));
+await check("로그인 안 하면 못 넣음", () => assertFails(setDoc(doc(fs(anon), "schedule/x1"), lec("anon", "익명"))));
+await check("강사가 일정 넣기", () => assertSucceeds(setDoc(doc(fs(t1), "schedule/l1"), lec("teacher1", "강사1"))));
+await check("관리자가 일정 넣기", () => assertSucceeds(setDoc(doc(fs(admin), "schedule/l2"), lec("admin", "관리자", { mode: "online" }))));
+await check("잘못된 날짜 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { date: "2026-13-01" }))));
+await check("잘못된 시간 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { time: "25:00" }))));
+await check("잘못된 온/오프라인 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { mode: "hybrid" }))));
+await check("모르는 필드 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher1", "강사1", { title: "x" }))));
+await check("남의 이름(updatedBy)으로 쓰면 거부", () => assertFails(setDoc(doc(fs(t1), "schedule/l3"), lec("teacher2", "강사2"))));
+await check("학생도 일정 읽기", () => assertSucceeds(getDocs(collection(fs(stu), "schedule"))));
+await check("로그인 안 하면 못 읽음", () => assertFails(getDocs(collection(fs(anon), "schedule"))));
+await check("다른 강사가 일정 고치기", () => assertSucceeds(setDoc(doc(fs(t2), "schedule/l1"), lec("teacher2", "강사2", { time: "14:00" }))));
+await check("학생은 일정 못 고침", () => assertFails(setDoc(doc(fs(stu), "schedule/l1"), lec("student", "학생"))));
+await check("학생은 일정 못 지움", () => assertFails(deleteDoc(doc(fs(stu), "schedule/l1"))));
+await check("관리자가 일정 지우기", () => assertSucceeds(deleteDoc(doc(fs(admin), "schedule/l1"))));
+
 await env.cleanup();
 console.log(`\n${pass}개 통과, ${fail}개 실패`);
 process.exit(fail ? 1 : 0);

@@ -81,6 +81,9 @@ const BOARD_GAP = (DIVIDERS[0] - WALKABLE.x1 - BOARD_W * 2) / 3;
 export const LIBRARY_BOARD = { x: WALKABLE.x1 + BOARD_GAP, y: 96, w: BOARD_W, h: 130 } as const;
 export const LECTURE_SCREEN = { x: WALKABLE.x1 + BOARD_GAP * 2 + BOARD_W, y: 96, w: BOARD_W, h: 130 } as const;
 
+/** 스탠딩석 벽의 📅 강의 일정 판 — 다른 두 판과 같은 높이 · 같은 위치(y), 스탠딩석 폭(276) 가운데 */
+export const SCHEDULE_BOARD = { x: DIVIDERS[0] + (DIVIDERS[1] - DIVIDERS[0] - BOARD_W) / 2, y: 96, w: BOARD_W, h: 130 } as const;
+
 export type SeatKind = "desk" | "standing" | "cafe" | "sofa";
 
 export interface Seat {

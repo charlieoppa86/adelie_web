@@ -228,23 +228,7 @@ export const MapFloor = memo(function MapFloor() {
       <g transform={`translate(0 ${WALL_BASE - 200})`}>
       {/* 집중석 벽: 왼쪽 📚 자료 보드 + 오른쪽 📺 스터디 LIVE — HTML 로 그 위에 그림 (LibraryBoard.tsx · LectureScreen.tsx, 좌표는 officeMap) */}
 
-      {/* 스탠딩석 벽: 얼음 목표판 */}
-      <g>
-        <rect x="820" y="80" width="236" height="104" rx="10" fill="#f4fbfe" fillOpacity=".88" stroke="#8fd1ec" strokeWidth="2" />
-        <path d="M826 84q38 -8 76 0t76 0t76 0" stroke={SNOW} strokeWidth="6" strokeLinecap="round" />
-        <text x="838" y="108" fontSize="15" fontWeight="800" fill="#146b94">
-          오늘의 목표 ✔
-        </text>
-        {["30분간 뭐라도 하기", "다른 펭귄과 인사하기", "필요한 기능 제안하기"].map((t, i) => (
-          <g key={t}>
-            <rect x="838" y={118 + i * 21} width="13" height="13" rx="3" fill="none" stroke="#57b8e0" strokeWidth="2" />
-            {i === 0 && <path d="M841 124l3 4l6 -8" stroke="#1fa97a" strokeWidth="2.5" fill="none" />}
-            <text x="858" y={129 + i * 21} fontSize="12" fontWeight="700" fill="#2b3a4a">
-              {t}
-            </text>
-          </g>
-        ))}
-      </g>
+      {/* 스탠딩석 벽: 📅 강의 일정 판 — HTML 로 그림 (ScheduleBoard.tsx) */}
 
       {/* 카페석 벽: 빙벽에 붙여 지은 이글루 카페 */}
       <g>
