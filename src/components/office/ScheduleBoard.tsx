@@ -75,8 +75,8 @@ export function ScheduleBoard({
   onAdd: () => void;
 }) {
   const { x, y, w, h } = SCHEDULE_BOARD;
-  const t = today();
-  const upcoming = (list ?? []).filter((l) => l.date >= t);
+  // 오늘 날짜는 목록을 받은 뒤(브라우저)에만 읽음 — 미리 만드는 HTML 에서는 목록이 없으므로 날짜를 읽지 않음
+  const upcoming = list ? list.filter((l) => l.date >= today()) : [];
   const more = upcoming.length - SHOWN;
 
   return (
