@@ -2,7 +2,7 @@
  * 아델리 펭귄 — 랜딩(adelie_landing/assets/js/penguin.js)의 SVG 렌더러를 React로 옮긴 것.
  * 파츠(몸통/날개/눈/발/소품)를 분리해 그려서 CSS(globals.css의 .peng 규칙)로 각각 애니메이션합니다.
  */
-import type { CSSProperties } from "react";
+import { createContext, useContext, type CSSProperties } from "react";
 
 export const PENGUIN_COLORS = {
   ink: "#1a2436",
@@ -29,7 +29,12 @@ export interface PenguinPose {
   sparkles?: boolean;
   /** AI 선글라스 — 스터디 LIVE 를 보는 중 */
   shades?: boolean;
+  /** 산타 모자 — 연말 장식 기간. 학사모(cap)가 있으면 학사모가 우선 */
+  santa?: boolean;
 }
+
+/** 이 안의 펭귄은 모두 산타 모자를 씀 (스터디룸이 연말 장식 기간에 켬). 선생님은 학사모 그대로 */
+export const SantaHatContext = createContext(false);
 
 export interface PenguinProps extends PenguinPose {
   anim?: PenguinAnim[];
@@ -135,6 +140,15 @@ export function PenguinSvg(o: PenguinPose) {
         <ellipse cx="76" cy="124" rx="9" ry="5.5" fill={C.blush} opacity=".55" />
         <ellipse cx="164" cy="124" rx="9" ry="5.5" fill={C.blush} opacity=".55" />
 
+        {o.santa && !o.cap && (
+          <g className="p-santa">
+            <path d="M80 60Q84 16 128 10Q172 6 194 44L184 50Q168 28 152 30Q162 44 162 60Z" fill="#e5484d" />
+            <path d="M128 10Q150 8 170 20" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".25" fill="none" />
+            <path d="M152 30Q162 44 162 60" stroke="#b8323a" strokeWidth="3" fill="none" />
+            <rect x="70" y="48" width="100" height="20" rx="10" fill="#fbfeff" stroke="#d6eaf4" strokeWidth="2" />
+            <circle cx="190" cy="50" r="11" fill="#fbfeff" stroke="#d6eaf4" strokeWidth="2" />
+          </g>
+        )}
         {o.cap && (
           <g className="p-cap">
             <path d="M88 52Q120 40 152 52L152 64Q120 54 88 64Z" fill={C.brand7} />
@@ -195,6 +209,7 @@ export function PenguinSvg(o: PenguinPose) {
 }
 
 export function Penguin({ anim = [], delay = 0, jumping, className = "", style, title, ...pose }: PenguinProps) {
+  const seasonHat = useContext(SantaHatContext);
   const cls = ["peng", ...anim.map((a) => `a-${a}`), jumping ? "is-jump" : "", className].filter(Boolean).join(" ");
   return (
     <div
@@ -203,7 +218,7 @@ export function Penguin({ anim = [], delay = 0, jumping, className = "", style, 
       role={title ? "img" : undefined}
       aria-label={title}
     >
-      <PenguinSvg {...pose} />
+      <PenguinSvg {...pose} santa={pose.santa ?? seasonHat} />
     </div>
   );
 }

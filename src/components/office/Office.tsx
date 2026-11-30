@@ -30,7 +30,7 @@ import { CreateLectureDialog, EndLectureDialog, LecturePlayer, LectureScreen, fo
 import { LibraryBoard, LibraryListDialog, useSharedLibrary } from "./LibraryBoard";
 import { ScheduleBoard, ScheduleDialog, useSchedule } from "./ScheduleBoard";
 import { StudyLoading } from "./StudyLoading";
-import { Penguin } from "@/components/penguin/Penguin";
+import { Penguin, SantaHatContext } from "@/components/penguin/Penguin";
 import { MapFloor, MapProps } from "./MapArt";
 import { IncomingRequestCard, OutgoingRequestCard, SecretChatPanel } from "./SecretChat";
 import { SidePanel, type SideTab } from "./SidePanel";
@@ -868,7 +868,7 @@ export function Office() {
   }
 
   return (
-    <>
+    <SantaHatContext value={xmas}>
       <StudyLoading done={booted} step={loadingStep} />
       {/* isolate: 맵 안의 깊이 정렬 z-index(수백~)가 이 안에서만 비교되게 — 로딩 화면 위로 올라오지 않음 */}
       <div className="isolate flex h-dvh flex-col overflow-hidden bg-night" inert={!booted}>
@@ -1295,7 +1295,7 @@ export function Office() {
         )}
       </div>
     </div>
-    </>
+    </SantaHatContext>
   );
 }
 
