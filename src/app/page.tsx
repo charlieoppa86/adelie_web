@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import { EntryForm } from "@/components/EntryForm";
+
+// 검색 노출은 랜딩(adelie-ai.vercel.app)으로 모으고, 입장 화면은 검색에서 뺌
+export const metadata: Metadata = { robots: { index: false, follow: true } };
 
 /**
  * 입장 화면: 랜딩의 "입장하기"에서 바로 넘어오므로 소개 없이
