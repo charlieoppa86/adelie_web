@@ -13,6 +13,7 @@
     "test:room": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-room.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-room.ts\"; fi",
     "test:dm": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-dm.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-dm.ts\"; fi",
     "test:account": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-account.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-account.ts\"; fi",
+    "test:welcome": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-welcome.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-welcome.ts\"; fi",
     "test:library": "firebase emulators:exec --config firebase.test.json --project demo-adelie-library --only firestore,storage \"npx tsx scripts/test-library.mts\"",
     "seed:library": "tsx scripts/seed-library-sample.mts"
   },

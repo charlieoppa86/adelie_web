@@ -6,7 +6,7 @@
  *    - 다시 로그인해 "탈퇴 취소"를 누르면 deleteAt 을 지워 복구 (규칙상 본인만 지울 수 있고, 쓰기는 서버만)
  *    - 관리자 · 정지 중인 펭귄은 신청 불가
  * 2) purgeDeletedAccounts (매시간): deleteAt 이 지난 계정의 데이터와 로그인 계정을 지움
- *    - 지우는 것: 프로필, 출석 기록, 스터디룸 흔적, 비밀 대화 신청·진행, 정지 기록, 로그인 계정
+ *    - 지우는 것: 프로필, 출석 기록, 스터디룸 흔적, 비밀 대화 신청·진행, 정지 기록, 웰컴 메일 기록, 로그인 계정
  *    - 남기는 것: 닉네임 예약(옛 닉네임 포함 — 다른 펭귄이 같은 이름으로 사칭하지 못하게),
  *      신고 검토 기록(moderation — 운영 기록)
  */
@@ -61,6 +61,7 @@ export async function purgeAccount(root, auth, uid) {
     [`bans/${uid}`]: null,
     [`dm/requests/${uid}`]: null,
     [`dm/active/${uid}`]: null,
+    [`mail/welcome/${uid}`]: null,
   };
   for (const k of ["players", "pos", "emotes", "bubbles"]) paths[`${ROOM}/${k}/${uid}`] = null;
   for (const [seat, who] of Object.entries(seats.val() ?? {})) if (who === uid) paths[`${ROOM}/seats/${seat}`] = null;

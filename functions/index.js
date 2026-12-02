@@ -7,6 +7,7 @@
  *   3) 서로 다른 신고자가 2명 이상이면 moderation/flagged/{대상} 으로 올려 관리자에게 보임
  * 대화 정리: 비밀 대화가 끝나면(dm/sessions 삭제) 메시지를 지움. 처리 중인 신고가 있으면 신고 처리 쪽에서 지움.
  * 회원 탈퇴(7일 유예): account.js
+ * 웰컴 메일: 새 펭귄이 닉네임을 정하면 가입 이메일로 한 번 — welcome.js
  * 역할 사본: users/{uid}/role 이 바뀌면 Firestore roles/{uid} 로 복사 — 📚 자료실 규칙(Firestore · Storage)이 읽음
  */
 import { initializeApp } from "firebase-admin/app";
@@ -16,6 +17,7 @@ import { onValueCreated, onValueDeleted, onValueWritten } from "firebase-functio
 initializeApp();
 
 export { purgeDeletedAccounts, requestAccountDeletion, syncMyRole } from "./account.js";
+export { sendWelcome } from "./welcome.js";
 
 const REPORT_THRESHOLD = 2;
 const SNAPSHOT_MAX = 200;
