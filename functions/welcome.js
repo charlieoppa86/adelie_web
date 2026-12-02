@@ -93,7 +93,7 @@ export function simpleWelcomeMessage(name) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#2b3a4a;">
 <tr><td style="padding:32px 28px 8px;font-size:15px;line-height:1.8;">
-  <p style="margin:0 0 4px;font-size:28px;">🐧</p>
+  <img src="${SITE_URL}/assets/brand/icon-192.png" alt="남극캠퍼스.ai" width="64" height="64" style="display:block;border:0;width:64px;height:64px;border-radius:14px;margin:0 0 16px;">
   <h1 style="margin:0 0 16px;font-size:20px;color:#0b1220;">안녕하세요, ${n} 님!</h1>
   <p style="margin:0 0 12px;">남극캠퍼스.ai의 새 학생 아델리가 되신 걸 환영해요.</p>
   <p style="margin:0;">남극 빙붕 위 스터디룸에 자리를 잡고,<br>다른 펭귄들과 함께 AI 공부를 시작해 보세요.</p>
