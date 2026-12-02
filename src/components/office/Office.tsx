@@ -35,7 +35,7 @@ import { MapFloor, MapProps } from "./MapArt";
 import { IncomingRequestCard, OutgoingRequestCard, SecretChatPanel } from "./SecretChat";
 import { SidePanel, type SideTab } from "./SidePanel";
 import { useSecretChat } from "./useSecretChat";
-import { WeatherBanner, WeatherChip, WeatherLayer, useHourlyWeather } from "./Weather";
+import { WeatherBanner, WeatherChip, WeatherLayer, useStudyWeather } from "./Weather";
 import { formatClock, formatDuration, presenceOf, ROLE_LABEL } from "./presence";
 
 type Pt = { x: number; y: number };
@@ -179,7 +179,7 @@ export function Office() {
     setJumping(Object.fromEntries(Object.keys(playersRef.current).map((id) => [id, true])));
     window.setTimeout(() => setJumping({}), 800);
   }, []);
-  const { weather, preview: previewWeather } = useHourlyWeather(clockOffset, jumpAll);
+  const { weather, preview: previewWeather } = useStudyWeather(clockOffset, jumpAll);
   const xmas = useXmas(clockOffset);
 
   const upsert = useCallback((p: PlayerState) => {

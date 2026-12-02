@@ -26,3 +26,9 @@ env:
   - variable: NEXT_PUBLIC_FIREBASE_DATABASE_URL
     value: https://adelie-8e417-default-rtdb.asia-southeast1.firebasedatabase.app
     availability: [BUILD, RUNTIME]
+
+  # 기상청 API허브 인증키 (서울 날씨 → 스터디룸 날씨). 비밀값이라 Secret Manager 에 둠:
+  #   npx firebase-tools@latest apphosting:secrets:set KMA_API_KEY
+  - variable: KMA_API_KEY
+    secret: KMA_API_KEY
+    availability: [RUNTIME]

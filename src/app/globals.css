@@ -312,6 +312,21 @@ body {
 .wx-diamond-2 { background-size: 180px 160px; animation-duration: 20s, 0.9s; }
 @keyframes wx-diamond { from { background-position: 0 0; } to { background-position: 60px 220px; } }
 
+/* 비: 가늘고 긴 빗방울 두 겹이 비스듬히(skew) 떨어짐 — 타일 높이만큼 움직여 이음새 없이 반복 */
+.wx-rain {
+  background-image:
+    radial-gradient(1.5px 13px at 20px 30px, rgba(120, 172, 214, 0.85), transparent),
+    radial-gradient(1.3px 15px at 75px 100px, rgba(150, 196, 230, 0.8), transparent),
+    radial-gradient(1.2px 11px at 120px 12px, rgba(120, 172, 214, 0.75), transparent),
+    radial-gradient(1.5px 14px at 158px 128px, rgba(150, 196, 230, 0.85), transparent);
+  background-size: 180px 160px;
+  transform: skewX(-12deg);
+  animation: wx-rain 0.5s linear infinite;
+}
+.wx-rain-2 { background-size: 250px 230px; animation-name: wx-rain-2; animation-duration: 0.85s; opacity: 0.55; }
+@keyframes wx-rain { from { background-position: 0 0; } to { background-position: 0 160px; } }
+@keyframes wx-rain-2 { from { background-position: 0 0; } to { background-position: 0 230px; } }
+
 /* 비밀 대화 */
 .dm-pop { animation: dm-pop 0.25s var(--ease-soft) both; }
 @keyframes dm-pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } to { opacity: 1; transform: none; } }
@@ -329,7 +344,7 @@ body {
 @keyframes wx-emoji { 0%, 100% { transform: rotate(0) scale(1); } 30% { transform: rotate(-14deg) scale(1.25); } 60% { transform: rotate(10deg) scale(1.1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .orca-swim, .bird-glide, .spout, .chick-wiggle, .dm-pop, .wx-in, .wx-out, .wx-sun, .wx-blizzard, .wx-wind, .wx-aurora, .wx-stars, .wx-fog, .wx-diamond, .wx-banner-emoji { animation: none !important; }
+  .orca-swim, .bird-glide, .spout, .chick-wiggle, .dm-pop, .wx-in, .wx-out, .wx-sun, .wx-blizzard, .wx-wind, .wx-aurora, .wx-stars, .wx-fog, .wx-diamond, .wx-rain, .wx-banner-emoji { animation: none !important; }
   .wx-banner { animation: wx-in 0.2s both; }
   .twinkle, .bob, .fish-jump, .steam, .bubble-pop, .called-ring, .snowfall, .aurora-sway, .whale { animation: none !important; }
   .fish-jump { opacity: 0; }
