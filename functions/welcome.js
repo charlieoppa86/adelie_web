@@ -84,6 +84,49 @@ export function welcomeMessage(name) {
   return { subject, html, text };
 }
 
+/** 간단한 버전 — 짧은 인사 + 입장 버튼 하나 (Resend 테스트용 초안) */
+export function simpleWelcomeMessage(name) {
+  const n = esc(name);
+  const subject = `${name} 님, 남극캠퍼스.ai에 오신 걸 환영해요 🐧`;
+  const html = `<!doctype html>
+<html lang="ko"><body style="margin:0;padding:24px 12px;background:#f3f8fc;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:16px;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#2b3a4a;">
+<tr><td style="padding:32px 28px 8px;font-size:15px;line-height:1.8;">
+  <p style="margin:0 0 4px;font-size:28px;">🐧</p>
+  <h1 style="margin:0 0 16px;font-size:20px;color:#0b1220;">안녕하세요, ${n} 님!</h1>
+  <p style="margin:0 0 12px;">남극캠퍼스.ai의 새 학생 아델리가 되신 걸 환영해요.</p>
+  <p style="margin:0;">남극 빙붕 위 스터디룸에 자리를 잡고,<br>다른 펭귄들과 함께 AI 공부를 시작해 보세요.</p>
+</td></tr>
+<tr><td style="padding:24px 28px;">
+  <a href="${APP_URL}" style="display:inline-block;background:#2fa8d9;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 24px;border-radius:10px;">스터디룸 입장하기</a>
+</td></tr>
+<tr><td style="padding:0 28px 28px;font-size:15px;line-height:1.8;">
+  같이 하면 덜 추워요. 곧 스터디룸에서 만나요!<br>
+  <strong>남극캠퍼스.ai 드림</strong>
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #e4ecf0;font-size:12px;line-height:1.6;color:#7c8a97;">
+  가입 안내로 한 번만 보내드리는 메일이에요.
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  const text = [
+    `안녕하세요, ${name} 님!`,
+    "",
+    "남극캠퍼스.ai의 새 학생 아델리가 되신 걸 환영해요.",
+    "남극 빙붕 위 스터디룸에 자리를 잡고, 다른 펭귄들과 함께 AI 공부를 시작해 보세요.",
+    "",
+    `스터디룸 입장하기: ${APP_URL}`,
+    "",
+    "같이 하면 덜 추워요. 곧 스터디룸에서 만나요!",
+    "남극캠퍼스.ai 드림",
+    "",
+    "가입 안내로 한 번만 보내드리는 메일이에요.",
+  ].join("\n");
+  return { subject, html, text };
+}
+
 let transport = null;
 function gmail(user, pass) {
   transport ??= nodemailer.createTransport({ service: "gmail", auth: { user, pass } });

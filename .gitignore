@@ -49,3 +49,6 @@ firestore-debug.log*
 database-debug.log*
 ui-debug.log*
 .firebase/
+
+# Functions 로컬 비밀값 (에뮬레이터 · 테스트 발송용 키)
+functions/.secret.local
