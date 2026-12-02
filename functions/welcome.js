@@ -28,63 +28,7 @@ const SITE_URL = "https://adelie-ai.vercel.app";
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-/** 메일 제목 · 본문 (HTML + 텍스트) */
-export function welcomeMessage(name) {
-  const n = esc(name);
-  const subject = `🐧 ${name} 님, 남극캠퍼스.ai에 오신 걸 환영해요`;
-  const items = [
-    ["🪑", "내 자리 골라 앉기", "집중 개인석 · 스탠딩석 · 카페석 중 오늘 기분에 맞는 자리에 앉으면 공부 시간이 기록돼요."],
-    ["📺", "스터디 LIVE · 강의 일정", "선생 아델리의 라이브 강의가 열리면 ‘🔴 LIVE 중’ 버튼이 떠요. 일정판에서 다가오는 수업도 확인해요."],
-    ["📚", "자료실", "선생 아델리들이 정리한 AI 학습 자료를 스터디룸 안에서 바로 읽을 수 있어요."],
-  ];
-  const html = `<!doctype html>
-<html lang="ko"><body style="margin:0;padding:0;background:#060d19;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#060d19;padding:32px 12px;">
-<tr><td align="center">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#0e1c2f;border:1px solid #1d4b68;border-radius:20px;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#cbd8e3;">
-<tr><td style="padding:28px 28px 8px;">
-  <img src="${SITE_URL}/assets/brand/logo-horizontal-dark.png" alt="남극캠퍼스.ai" width="180" style="display:block;border:0;height:auto;">
-</td></tr>
-<tr><td style="padding:16px 28px 0;">
-  <h1 style="margin:0 0 12px;font-size:22px;line-height:1.4;color:#f3f8fc;">${n} 님, 환영해요! 🐧</h1>
-  <p style="margin:0;font-size:15px;line-height:1.7;">남극캠퍼스.ai의 새 학생 아델리가 되신 걸 축하해요.<br>남극 빙붕 위 스터디룸에서 다른 펭귄들과 함께 AI를 공부해요.</p>
-</td></tr>
-<tr><td style="padding:20px 28px 4px;">
-  ${items
-    .map(
-      ([icon, title, body]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:12px;background:#12324a;border-radius:12px;">
-    <tr><td style="padding:14px 16px;font-size:14px;line-height:1.6;"><strong style="color:#f3f8fc;">${icon} ${title}</strong><br>${body}</td></tr>
-  </table>`,
-    )
-    .join("\n  ")}
-</td></tr>
-<tr><td align="center" style="padding:12px 28px 28px;">
-  <a href="${APP_URL}" style="display:inline-block;background:#2fa8d9;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:12px;">스터디룸 입장하기</a>
-</td></tr>
-<tr><td style="padding:16px 28px 24px;border-top:1px solid #1d4b68;font-size:12px;line-height:1.6;color:#8698aa;">
-  이 메일은 남극캠퍼스.ai 가입 안내로 한 번만 보내드려요. 궁금한 점은 이 메일에 답장해 주세요.<br>
-  <a href="${SITE_URL}" style="color:#8fd1ec;">${SITE_URL.replace("https://", "")}</a>
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body></html>`;
-  const text = [
-    `${name} 님, 환영해요! 🐧`,
-    "",
-    "남극캠퍼스.ai의 새 학생 아델리가 되신 걸 축하해요.",
-    "남극 빙붕 위 스터디룸에서 다른 펭귄들과 함께 AI를 공부해요.",
-    "",
-    ...items.map(([icon, title, body]) => `${icon} ${title} — ${body}`),
-    "",
-    `스터디룸 입장하기: ${APP_URL}`,
-    "",
-    "이 메일은 남극캠퍼스.ai 가입 안내로 한 번만 보내드려요. 궁금한 점은 이 메일에 답장해 주세요.",
-  ].join("\n");
-  return { subject, html, text };
-}
-
-/** 간단한 버전 — 짧은 인사 + 입장 버튼 하나 (Resend 테스트용 초안) */
+/** 웰컴 메일 제목 · 본문 (HTML + 텍스트) — 서비스 썸네일 + 짧은 인사 + 입장 버튼 하나 */
 export function simpleWelcomeMessage(name) {
   const n = esc(name);
   const subject = `${name} 님, 남극캠퍼스.ai에 오신 걸 환영해요 🐧`;
@@ -154,7 +98,7 @@ export async function handleWelcome(root, auth, uid, name, send) {
     return "no-email";
   }
   try {
-    await send({ to: email, ...welcomeMessage(name ?? "펭귄") });
+    await send({ to: email, ...simpleWelcomeMessage(name ?? "펭귄") });
     await flag.set({ state: "sent", at: Date.now() });
     return "sent";
   } catch (e) {
