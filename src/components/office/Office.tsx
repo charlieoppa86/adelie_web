@@ -28,6 +28,7 @@ import { useXmas } from "./Christmas";
 import { Landscape } from "./Landscape";
 import { CreateLectureDialog, EndLectureDialog, JoinLectureDialog, LecturePlayer, LectureScreen, formatEndsAt, openLectureWindow } from "./LectureScreen";
 import { LibraryBoard, LibraryListDialog, useSharedLibrary } from "./LibraryBoard";
+import { DoodleBoard, DoodleDialog, useDoodlePresence } from "./DoodleBoard";
 import { ScheduleBoard, ScheduleDialog, useSchedule } from "./ScheduleBoard";
 import { StudyLoading } from "./StudyLoading";
 import { Penguin, SantaHatContext } from "@/components/penguin/Penguin";
@@ -122,6 +123,10 @@ export function Office() {
   const [endOpen, setEndOpen] = useState(false);
   /** 📚 자료 보드 → 모두에게 공유된 자료 목록 창 */
   const [libraryOpen, setLibraryOpen] = useState(false);
+  /** 🖍️ 낙서장 창 — 열려 있는 동안 키보드 · 휠은 낙서장 몫 (펭귄 이동 · 스터디룸 확대 안 함) */
+  const [doodleOpen, setDoodleOpen] = useState(false);
+  const doodleOpenRef = useRef(false);
+  doodleOpenRef.current = doodleOpen;
   /** 내가 방금 끝낸 강의 — 시청자용 "강의가 끝났어요" 알림을 띄우지 않으려고 */
   const selfEndedRef = useRef(false);
   const dmRef = useRef<DmHandle | null>(null);
@@ -382,7 +387,7 @@ export function Office() {
   /* ---------- 키보드 ---------- */
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
+      if (isTyping(e.target) || doodleOpenRef.current) return;
       if (KEY_DIR[e.code]) {
         keys.current.add(e.code);
         e.preventDefault();
@@ -472,6 +477,7 @@ export function Office() {
     const vp = viewportRef.current;
     if (!vp) return;
     const onWheel = (e: WheelEvent) => {
+      if (doodleOpenRef.current) return;
       const inMap = vp.contains(e.target as Node);
       // 창 · 패널(자료 목록, 플레이어 등) 위의 일반 휠은 그쪽 스크롤
       const inPanel = (e.target as HTMLElement).closest?.("[role=dialog], [role=alertdialog], [role=region], form, aside");
@@ -486,7 +492,7 @@ export function Office() {
       applyZoom(zoomRef.current * Math.exp(-e.deltaY * unit * speed), at);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || doodleOpenRef.current) return;
       if (e.key === "0") return resetView(); // 브라우저 확대 되돌리기는 그대로 두고 스터디룸도 처음으로
       const dir = e.key === "=" || e.key === "+" ? 1 : e.key === "-" || e.key === "_" ? -1 : 0;
       if (!dir) return;
@@ -681,9 +687,15 @@ export function Office() {
 
   /** 강의가 끝났는데 아직 시청 표시가 남은 펭귄은 선글라스를 바로 벗김 (각자 화면이 지우기 전에도) */
   const lectureOn = !!broadcast;
+  /** 지금 낙서장을 연 펭귄들 (판 위 아바타 · 머리 위 🖍️) */
+  const doodlers = useDoodlePresence(!!selfId);
   const list = useMemo(
-    () => Object.values(players).map((p) => (p.watching && !lectureOn ? { ...p, watching: false } : p)),
-    [players, lectureOn],
+    () =>
+      Object.values(players).map((p) => {
+        const q = p.watching && !lectureOn ? { ...p, watching: false } : p;
+        return doodlers[p.id] ? { ...q, doodling: true } : q;
+      }),
+    [players, lectureOn, doodlers],
   );
   const occupied = useMemo(() => new Map(list.filter((p) => p.seatId).map((p) => [p.seatId!, p])), [list]);
   const me = selfId ? players[selfId] : undefined;
@@ -986,7 +998,7 @@ export function Office() {
           {/* 스터디룸 뷰 */}
           <div
             ref={viewportRef}
-            className="relative min-h-0 min-w-0 flex-1 cursor-grab touch-none select-none overflow-hidden bg-[#041a2e] active:cursor-grabbing"
+            className="relative min-h-0 min-w-0 flex-1 cursor-grab touch-none select-none overflow-clip bg-[#041a2e] active:cursor-grabbing"
             onPointerDown={(e) => {
               if (e.button !== 0) return;
               // 버튼 · 입력창 · 패널 위에서 누른 건 그쪽 동작 (드래그 · 걸어가기 아님)
@@ -1036,6 +1048,7 @@ export function Office() {
                 <MapFloor xmas={xmas} />
                 <MapProps xmas={xmas} />
                 <LibraryBoard count={shared.docs?.length ?? null} onOpen={() => setLibraryOpen(true)} />
+                <DoodleBoard who={doodlers} onOpen={() => setDoodleOpen(true)} />
                 <ScheduleBoard
                   list={schedule.list}
                   canEdit={isStaff && conn === "ready"}
@@ -1249,6 +1262,15 @@ export function Office() {
                 me={scheduleMe}
                 startAdding={scheduleOpen === "add"}
                 onClose={closeSchedule}
+                onToast={showToast}
+              />
+            )}
+            {doodleOpen && me && selfId && (
+              <DoodleDialog
+                me={{ uid: selfId, name: me.name }}
+                isAdmin={isAdmin}
+                who={doodlers}
+                onClose={() => setDoodleOpen(false)}
                 onToast={showToast}
               />
             )}

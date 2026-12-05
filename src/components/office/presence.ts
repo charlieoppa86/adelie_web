@@ -9,10 +9,10 @@ export interface Presence {
 }
 
 /** 펭귄의 자리·움직임으로 포즈와 상태를 정합니다. */
-/** 스터디 LIVE 를 보는 중이면 AI 선글라스 + 상태 문구 (자리 · 동작은 그대로) */
+/** 스터디 LIVE 를 보는 중이면 AI 선글라스 + 상태 문구, 낙서장을 열어 두면 🖍️ 상태 문구 (자리 · 동작은 그대로) */
 export function presenceOf(p: PlayerState): Presence {
   const base = basePresence(p);
-  if (!p.watching) return base;
+  if (!p.watching) return p.doodling ? { ...base, status: { ...base.status, emoji: "🖍️", label: "낙서장에 그리는 중" } } : base;
   return {
     ...base,
     pose: { ...base.pose, shades: true, expr: undefined },

@@ -52,3 +52,6 @@ ui-debug.log*
 
 # Functions 로컬 비밀값 (에뮬레이터 · 테스트 발송용 키)
 functions/.secret.local
+
+# 낙서장(Excalidraw) 글꼴 — 빌드 때 node_modules 에서 복사
+/public/excalidraw-assets

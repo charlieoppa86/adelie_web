@@ -71,18 +71,21 @@ export const DOORWAYS: [number, number][] = [
 export const SPAWN = { x: 938, y: fy(932) } as const;
 
 /**
- * 집중 개인석 벽의 두 핵심 판: 왼쪽 📚 자료 보드 + 오른쪽 📺 스터디 LIVE 스크린.
- * 크기가 같고(240 × 130), 공부 공간 폭(얼음판 왼쪽 끝 110 ~ 칸막이 800 = 690) 안에서
- * 왼쪽 여백 = 사이 간격 = 오른쪽 여백 = 70 으로 똑같이 나눔. 둘을 합친 가운데(455)는 가운데 책상 줄(452)과 거의 같음.
+ * 집중 개인석 벽의 세 판: 왼쪽 📚 자료 보드 · 가운데 🖍️ 낙서장 · 오른쪽 📺 스터디 LIVE 스크린.
+ * 크기가 같고(190 × 130), 공부 공간 폭(얼음판 왼쪽 끝 110 ~ 칸막이 800 = 690) 안에서
+ * 여백 네 칸을 똑같이 30 으로 나눔 → 판 가운데(235 · 455 · 675)가 아래 책상 세 열(225 · 452 · 680)과 거의 같음.
  * 아래쪽은 예전 "집중 개인석" 명판 자리(빙벽 밑선 아래 13px)까지 내려옴
  */
-const BOARD_W = 240;
-const BOARD_GAP = (DIVIDERS[0] - WALKABLE.x1 - BOARD_W * 2) / 3;
-export const LIBRARY_BOARD = { x: WALKABLE.x1 + BOARD_GAP, y: 96, w: BOARD_W, h: 130 } as const;
-export const LECTURE_SCREEN = { x: WALKABLE.x1 + BOARD_GAP * 2 + BOARD_W, y: 96, w: BOARD_W, h: 130 } as const;
+const BOARD_W = 190;
+const STUDY_BOARD_GAP = (DIVIDERS[0] - WALKABLE.x1 - BOARD_W * 3) / 4;
+const studyBoard = (i: number) => ({ x: WALKABLE.x1 + STUDY_BOARD_GAP * (i + 1) + BOARD_W * i, y: 96, w: BOARD_W, h: 130 }) as const;
+export const LIBRARY_BOARD = studyBoard(0);
+export const DOODLE_BOARD = studyBoard(1);
+export const LECTURE_SCREEN = studyBoard(2);
 
-/** 스탠딩석 벽의 📅 강의 일정 판 — 다른 두 판과 같은 높이 · 같은 위치(y), 스탠딩석 폭(276) 가운데 */
-export const SCHEDULE_BOARD = { x: DIVIDERS[0] + (DIVIDERS[1] - DIVIDERS[0] - BOARD_W) / 2, y: 96, w: BOARD_W, h: 130 } as const;
+/** 스탠딩석 벽의 📅 강의 일정 판 — 다른 판들과 같은 높이 · 같은 위치(y), 스탠딩석 폭(276) 가운데 (폭은 예전 그대로 240) */
+const SCHEDULE_W = 240;
+export const SCHEDULE_BOARD = { x: DIVIDERS[0] + (DIVIDERS[1] - DIVIDERS[0] - SCHEDULE_W) / 2, y: 96, w: SCHEDULE_W, h: 130 } as const;
 
 export type SeatKind = "desk" | "standing" | "cafe" | "sofa";
 

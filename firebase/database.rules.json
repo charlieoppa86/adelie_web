@@ -305,6 +305,84 @@
           ".validate": false
         }
       }
+    },
+    "doodle": {
+      "$board": {
+        ".read": "auth != null && root.child('users').child(auth.uid).exists()",
+        ".write": "auth != null && root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        "elements": {
+          "$id": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && (!root.child('bans').child(auth.uid).exists() || root.child('bans').child(auth.uid).child('until').val() <= now) && (root.child('users').child(auth.uid).child('role').val() === 'admin' || (newData.exists() && newData.child('uid').val() === auth.uid && (!data.exists() || data.child('uid').val() === auth.uid)))",
+            ".validate": "$id.matches(/^[A-Za-z0-9_-]{1,40}$/) && newData.hasChildren(['uid', 'name', 'v', 'd', 'at'])",
+            "uid": {
+              ".validate": "newData.val() === data.val() || (!data.exists() && newData.val() === auth.uid)"
+            },
+            "name": {
+              ".validate": "newData.isString() && (newData.val() === data.val() || newData.val() === root.child('users').child(auth.uid).child('name').val())"
+            },
+            "v": {
+              ".validate": "newData.isNumber() && (!data.exists() || newData.val() > data.val())"
+            },
+            "d": {
+              ".validate": "newData.isString() && newData.val().length <= 60000"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "files": {
+          "$fileId": {
+            ".write": "auth != null && root.child('users').child(auth.uid).exists() && (!root.child('bans').child(auth.uid).exists() || root.child('bans').child(auth.uid).child('until').val() <= now) && !data.exists() && newData.child('uid').val() === auth.uid",
+            ".validate": "$fileId.matches(/^[A-Za-z0-9_-]{1,80}$/) && newData.hasChildren(['uid', 'url', 'mime', 'at'])",
+            "uid": {
+              ".validate": "newData.val() === auth.uid"
+            },
+            "url": {
+              ".validate": "newData.isString() && newData.val().length <= 1000 && (newData.val().beginsWith('https://firebasestorage.googleapis.com/') || newData.val().beginsWith('http://127.0.0.1:9199/'))"
+            },
+            "mime": {
+              ".validate": "newData.isString() && newData.val().matches(/^image\\/(png|jpeg|webp|gif)$/)"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || (!root.child('bans').child(auth.uid).exists() || root.child('bans').child(auth.uid).child('until').val() <= now))) || (root.child('users').child(auth.uid).child('role').val() === 'admin' && !newData.exists()))",
+            ".validate": "newData.hasChildren(['name', 'x', 'y', 'sel', 'idle', 'at'])",
+            "name": {
+              ".validate": "newData.val() === root.child('users').child($uid).child('name').val()"
+            },
+            "x": {
+              ".validate": "newData.isNumber()"
+            },
+            "y": {
+              ".validate": "newData.isNumber()"
+            },
+            "sel": {
+              ".validate": "newData.isString() && newData.val().length <= 4000"
+            },
+            "idle": {
+              ".validate": "newData.isBoolean()"
+            },
+            "at": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

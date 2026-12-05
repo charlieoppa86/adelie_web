@@ -21,6 +21,8 @@ export interface PlayerState {
   studySince: number | null;
   /** 스터디 LIVE 강의 · 영상을 보는 중 (AI 선글라스 표시) */
   watching?: boolean;
+  /** 🖍️ 낙서장을 열어 둔 중 (화면에서만 — 낙서장 presence 로 채움) */
+  doodling?: boolean;
 }
 
 export interface MovePayload {

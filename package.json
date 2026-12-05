@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-excalidraw-assets.mjs",
     "dev": "concurrently -k -n web,fb -c cyan,yellow \"next dev\" \"npm:emulators\"",
+    "prebuild": "node scripts/copy-excalidraw-assets.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -14,10 +16,12 @@
     "test:dm": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-dm.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-dm.ts\"; fi",
     "test:account": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-account.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-account.ts\"; fi",
     "test:welcome": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-welcome.ts; else firebase emulators:exec --only auth,functions,database \"tsx scripts/test-welcome.ts\"; fi",
+    "test:doodle": "if lsof -ti tcp:9000 >/dev/null; then tsx scripts/test-doodle.ts; else firebase emulators:exec --only auth,database \"tsx scripts/test-doodle.ts\"; fi",
     "test:library": "firebase emulators:exec --config firebase.test.json --project demo-adelie-library --only firestore,storage \"npx tsx scripts/test-library.mts\"",
     "seed:library": "tsx scripts/seed-library-sample.mts"
   },
   "dependencies": {
+    "@excalidraw/excalidraw": "^0.18.1",
     "@tiptap/extension-details": "^3.35.1",
     "@tiptap/extension-image": "^3.35.1",
     "@tiptap/extensions": "^3.35.1",

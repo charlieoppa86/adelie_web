@@ -2,6 +2,7 @@ rules_version = '2';
 
 // 남극캠퍼스.ai — Storage 보안 규칙
 //   library/{docId}/{file}   📚 자료실 이미지 (자료 하나당 폴더 하나)
+//   doodle/{board}/{fileId}  🖍️ 낙서장에 붙여넣은 이미지 — 로그인한 누구나 올리기 · 보기, 지우기는 관리자만
 // 올리기 · 지우기: 그 자료를 고칠 수 있는 사람만 (Firestore 규칙과 같은 기준 — 역할 사본 roles/{uid} 를 읽음)
 // 읽기: 강사 · 관리자. 학생은 자료 본문에 박힌 다운로드 주소(추측할 수 없는 토큰 포함)로만 봄
 //
@@ -21,6 +22,14 @@ service firebase.storage {
       return isStaff() && firestore.exists(path)
         && (firestore.get(path).data.ownerId == request.auth.uid
           || firestore.get(path).data.visibility != 'private');
+    }
+
+    match /doodle/{board}/{fileId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.size < 4 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|webp|gif)');
+      allow delete: if role() == 'admin';
     }
 
     match /library/{docId}/{file} {
