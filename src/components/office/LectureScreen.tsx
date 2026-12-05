@@ -23,6 +23,7 @@ import {
   type LectureMode,
 } from "@/lib/broadcast";
 import { LECTURE_SCREEN } from "@/shared/officeMap";
+import { BOARD_BODY, BOARD_CTA, BOARD_TITLE } from "./boardUi";
 
 /** 종료 예정 시각 "15:30" (오늘이 아니면 "내일 07:30") */
 export function formatEndsAt(at: number) {
@@ -76,7 +77,8 @@ const FRAMES = ["#2fa8d9", "#8b7bff", "#5ff2c1", "#ffd66b", "#ec7a5f"];
  * 스크린 윗부분 키비주얼: 필름 한 줄 + 가운데 재생 버튼 (자료 보드의 책 한 줄 + 선반과 같은 자리 · 크기).
  * 강의 중이면 가운데에 LIVE / ▶ 녹화 영상 표시
  */
-function VideoVisual({ b }: { b: Broadcast | null }) {
+/** side: 관리자 연장 · 종료 버튼이 오른쪽에 있으면 방송 표시를 왼쪽으로 */
+function VideoVisual({ b, side = false }: { b: Broadcast | null; side?: boolean }) {
   const live = b?.mode === "live";
   return (
     <>
@@ -95,7 +97,7 @@ function VideoVisual({ b }: { b: Broadcast | null }) {
           ))}
         </div>
         {/* 가운데: 재생 버튼 또는 방송 상태 */}
-        <div className="absolute inset-0 grid place-items-center">
+        <div className={`absolute inset-0 flex items-center ${b && side ? "justify-start pl-1" : "justify-center"}`}>
           {b ? (
             <span className="rounded-full bg-[#0b2a44]/90 px-2 py-0.5 text-[10px]">
               <StatusTag b={b} size={8} />
@@ -138,68 +140,59 @@ export function LectureScreen(props: {
     >
       {/* 눈 처마 */}
       <span className="pointer-events-none absolute inset-x-1 -top-1 h-2 rounded-full bg-[#fbfeff]" />
-      <VideoVisual b={b} />
+      <VideoVisual b={b} side={props.canEnd} />
+      {/* 관리자: 연장 · 종료는 필름 줄 오른쪽 위 작은 버튼 (가운데 버튼은 다른 판과 같은 크기 · 자리) */}
+      {b && props.canEnd && (
+        <div className="absolute right-4 top-[19px] flex gap-1">
+          <button
+            type="button"
+            onClick={props.onExtend}
+            title={`종료 시각을 ${EXTEND_MS / 60000}분 늦춰요`}
+            className="rounded-full bg-[#0b2a44]/90 px-1.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/30 hover:bg-[#16324a]"
+          >
+            +30분
+          </button>
+          <button
+            type="button"
+            onClick={props.onEnd}
+            className="rounded-full bg-[#0b2a44]/90 px-1.5 py-0.5 text-[10px] font-bold text-white ring-1 ring-white/30 hover:bg-[#16324a]"
+          >
+            종료
+          </button>
+        </div>
+      )}
       {b ? (
         <div
-          className={`flex flex-1 flex-col items-center justify-center gap-1 px-3 text-center ${
-            live ? "bg-[radial-gradient(circle_at_50%_30%,rgba(239,68,68,.22),transparent_70%)]" : ""
-          }`}
+          className={`${BOARD_BODY} ${live ? "bg-[radial-gradient(circle_at_50%_30%,rgba(239,68,68,.22),transparent_70%)]" : ""}`}
         >
-          <p className="flex max-w-full items-center gap-1 text-[13px] font-extrabold text-white" title={b.hostName}>
+          <p className={`${BOARD_TITLE} text-white`} title={b.hostName}>
             <span className="truncate">🎙️ {b.hostName}</span>
             <span className="shrink-0 text-[11px] font-bold text-[#8fd1ec]" title="이 시각에 자동으로 끝나요">
               · ⏱ {formatEndsAt(b.endsAt)}
             </span>
           </p>
           {props.watchers > 0 && (
-            <p className="-mt-0.5 text-[10px] font-bold text-aurora-green" title="출석부에서 🕶️ 표시로 누가 보는지 볼 수 있어요">
+            <p className="-my-1 text-[10px] font-bold leading-3 text-aurora-green" title="출석부에서 🕶️ 표시로 누가 보는지 볼 수 있어요">
               🕶️ {props.watchers}명 시청 중{live && <span className="text-ink-300"> · {lectureLabel(b.kind, b.mode)}</span>}
             </p>
           )}
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={props.onWatch}
-              className={`rounded-full font-extrabold text-white shadow-lg ${
-                props.isAdmin ? "px-3 py-1 text-[11px]" : "px-4 py-1.5 text-xs"
-              } ${live ? "bg-red-500 hover:bg-red-400" : "bg-brand-500 hover:bg-brand-400"}`}
-            >
-              {props.isAdmin ? (b.kind === "youtube" ? "▶ 보기" : "참여하기 ↗") : live ? "🔴 LIVE 중" : "🍿 뭐 보지?"}
-            </button>
-            {props.canEnd && (
-              <>
-                <button
-                  type="button"
-                  onClick={props.onExtend}
-                  title={`종료 시각을 ${EXTEND_MS / 60000}분 늦춰요`}
-                  className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-white/25"
-                >
-                  +30분
-                </button>
-                <button
-                  type="button"
-                  onClick={props.onEnd}
-                  className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/25"
-                >
-                  종료
-                </button>
-              </>
-            )}
-          </div>
+          <button
+            type="button"
+            onClick={props.onWatch}
+            className={`${BOARD_CTA} text-white ${live ? "bg-red-500 hover:bg-red-400" : "bg-brand-500 hover:bg-brand-400"}`}
+          >
+            {props.isAdmin ? (b.kind === "youtube" ? "▶ 보기" : "참여하기 ↗") : live ? "🔴 LIVE 중" : "🍿 뭐 보지?"}
+          </button>
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-1 px-3 text-center">
-          <p className="text-[13px] font-extrabold tracking-wide text-[#e6f6fc]">📺 스터디 LIVE</p>
+        <div className={BOARD_BODY}>
+          <p className={`${BOARD_TITLE} text-[#e6f6fc]`}>📺 스터디 LIVE</p>
           {props.isAdmin ? (
-            <button
-              type="button"
-              onClick={props.onCreate}
-              className="rounded-full bg-brand-500 px-4 py-1.5 text-xs font-extrabold text-white shadow-lg hover:bg-brand-400"
-            >
+            <button type="button" onClick={props.onCreate} className={`${BOARD_CTA} bg-brand-500 text-white hover:bg-brand-400`}>
               ＋ 강의 만들기
             </button>
           ) : (
-            <p className="py-1.5 text-xs font-bold text-[#8fd1ec]">강의가 열리면 여기에 떠요</p>
+            <p className="flex h-7 items-center text-xs font-bold text-[#8fd1ec]">강의가 열리면 여기에 떠요</p>
           )}
         </div>
       )}

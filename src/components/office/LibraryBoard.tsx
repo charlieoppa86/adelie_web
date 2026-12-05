@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { watchSharedLibrary, type LibraryDoc } from "@/lib/library";
 import { LIBRARY_BOARD } from "@/shared/officeMap";
+import { BOARD_BODY, BOARD_CTA, BOARD_TITLE } from "./boardUi";
 
 const BOOKS = ["#ec7a5f", "#ffd66b", "#5ff2c1", "#2fa8d9", "#8b7bff", "#f6a894"];
 
@@ -62,14 +63,14 @@ export function LibraryBoard({ count, onOpen }: { count: number | null; onOpen: 
         ))}
       </div>
       <span className="pointer-events-none mx-2 h-1.5 rounded-full bg-[#e6f6fc]" />
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-3 text-center">
-        <p className="text-[13px] font-extrabold tracking-wide text-[#e6f6fc]">
+      <div className={BOARD_BODY}>
+        <p className={`${BOARD_TITLE} text-[#e6f6fc]`}>
           📚 자료실{count ? <span className="ml-1 text-[11px] font-bold text-[#8fd1ec]">· {count}개</span> : null}
         </p>
         <button
           type="button"
           onClick={onOpen}
-          className="rounded-full bg-[#ffd66b] px-4 py-1.5 text-xs font-extrabold text-[#0b2a44] shadow-lg hover:bg-[#ffe08f]"
+          className={`${BOARD_CTA} bg-[#ffd66b] text-[#0b2a44] hover:bg-[#ffe08f]`}
         >
           자료 보러가기 →
         </button>

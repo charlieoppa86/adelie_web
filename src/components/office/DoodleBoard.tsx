@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { clearDoodle, clearDoodleBy, watchDoodlePresence, type DoodlePresence } from "@/lib/doodle";
 import { DOODLE_BOARD } from "@/shared/officeMap";
+import { BOARD_BODY, BOARD_CTA, BOARD_TITLE } from "./boardUi";
 import { DOODLE_INK, doodleColorOf } from "./doodleColor";
 
 const DoodleCanvas = dynamic(() => import("./DoodleCanvas"), {
@@ -47,8 +48,8 @@ export function DoodleBoard({ who, onOpen }: { who: Record<string, DoodlePresenc
         <circle cx="128" cy="15" r="9" fill="none" stroke="#8b7bff" strokeWidth="3" />
         <path d="M144 24 l8 -16" stroke="#ffd66b" strokeWidth="4" strokeLinecap="round" />
       </svg>
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 px-2 text-center">
-        <p className="flex items-center gap-1 text-[13px] font-extrabold tracking-wide text-[#0b2a44]">
+      <div className={BOARD_BODY}>
+        <p className={`${BOARD_TITLE} text-[#0b2a44]`}>
           🖍️ 낙서장
           {list.length > 0 && (
             <span className="flex items-center" title={list.map(([, p]) => p.name).join(", ")}>
@@ -68,7 +69,7 @@ export function DoodleBoard({ who, onOpen }: { who: Record<string, DoodlePresenc
         <button
           type="button"
           onClick={onOpen}
-          className="rounded-full bg-[#2fa8d9] px-4 py-1.5 text-xs font-extrabold text-white shadow-lg hover:bg-[#45b6e2]"
+          className={`${BOARD_CTA} bg-[#2fa8d9] text-white hover:bg-[#45b6e2]`}
         >
           {list.length ? "함께 그리기 →" : "낙서하러 가기 →"}
         </button>
