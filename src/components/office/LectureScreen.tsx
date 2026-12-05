@@ -458,6 +458,49 @@ export function EndLectureDialog(props: { broadcast: Broadcast; onEnd: () => voi
   );
 }
 
+/** 입장했을 때 강의가 진행 중이면 함께 볼지 묻는 창 (네 → 시청 시작 · 아니오 → 닫기) */
+export function JoinLectureDialog(props: { broadcast: Broadcast; onYes: () => void; onNo: () => void }) {
+  const live = props.broadcast.mode === "live";
+  const title = live ? "지금 라이브가 진행 중이에요!" : "지금 함께 듣는 영상이 재생 중이에요!";
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onNo();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [props.onNo]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="absolute inset-0 z-50 grid place-items-center bg-night/60 p-4" onPointerDown={stop}>
+      <div
+        role="alertdialog"
+        aria-label={title}
+        className="w-[min(100%,22rem)] rounded-2xl border border-white/10 bg-ink-900/95 p-5 text-center shadow-2xl backdrop-blur"
+      >
+        <p className="text-3xl" aria-hidden>
+          {live ? "🔴" : "🍿"}
+        </p>
+        <p className="mt-2 text-lg font-extrabold">{title}</p>
+        <p className="mt-1 text-sm font-bold opacity-60">함께 하실래요?</p>
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={props.onNo}
+            className="rounded-xl bg-white/10 py-2.5 text-sm font-bold text-ink-200 hover:bg-white/15"
+          >
+            아니오
+          </button>
+          <button
+            type="button"
+            autoFocus
+            onClick={props.onYes}
+            className="rounded-xl bg-brand-500 py-2.5 text-sm font-extrabold text-white hover:bg-brand-400"
+          >
+            네
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** 플레이어를 열면 소리를 켠 채 이 크기(%)로 시작 */
 const SOUND_VOLUME = 50;
 

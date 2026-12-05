@@ -26,7 +26,7 @@ import { CHAT_KEEP, ChatFeed, type ChatLine, type ChatLineInput } from "./ChatFe
 import { Composer, type ComposerHandle } from "./Composer";
 import { useXmas } from "./Christmas";
 import { Landscape } from "./Landscape";
-import { CreateLectureDialog, EndLectureDialog, LecturePlayer, LectureScreen, formatEndsAt, openLectureWindow } from "./LectureScreen";
+import { CreateLectureDialog, EndLectureDialog, JoinLectureDialog, LecturePlayer, LectureScreen, formatEndsAt, openLectureWindow } from "./LectureScreen";
 import { LibraryBoard, LibraryListDialog, useSharedLibrary } from "./LibraryBoard";
 import { ScheduleBoard, ScheduleDialog, useSchedule } from "./ScheduleBoard";
 import { StudyLoading } from "./StudyLoading";
@@ -769,6 +769,20 @@ export function Office() {
     setPopupOpen(true);
   };
 
+  /* ---------- 입장 안내: 들어왔을 때 강의가 진행 중이면 한 번 "함께 하실래요?" ---------- */
+  const [joinAsk, setJoinAsk] = useState(false);
+  const joinAskedRef = useRef(false);
+  useEffect(() => {
+    if (!booted || !broadcastLoaded || joinAskedRef.current) return;
+    joinAskedRef.current = true;
+    if (broadcast && broadcast.hostUid !== selfId) setJoinAsk(true);
+  }, [booted, broadcastLoaded, broadcast, selfId]);
+  // 묻는 사이 강의가 끝나면 창도 닫음 (다음 강의 때 다시 뜨지 않게)
+  useEffect(() => {
+    if (!broadcast) setJoinAsk(false);
+  }, [broadcast]);
+  const closeJoinAsk = useCallback(() => setJoinAsk(false), []);
+
   /* ---------- 스터디 LIVE 시청 표시 (AI 선글라스) ---------- */
   // 유튜브: 스터디룸 플레이어를 열어 두고 영상이 끝나지 않았을 때 / 줌 · 미트: 새 창이 열려 있을 때.
   // 강의가 끝나면(관리자 종료 · 예약 시각) broadcast 가 null 이 되어 모두 내려감
@@ -1204,6 +1218,16 @@ export function Office() {
               </div>
             )}
 
+            {joinAsk && broadcast && !playerOpen && !popupOpen && (
+              <JoinLectureDialog
+                broadcast={broadcast}
+                onYes={() => {
+                  setJoinAsk(false);
+                  watchLecture();
+                }}
+                onNo={closeJoinAsk}
+              />
+            )}
             {playerOpen && broadcast?.kind === "youtube" && (
               <LecturePlayer broadcast={broadcast} onClose={() => setPlayerOpen(false)} onEnded={setYtEnded} />
             )}
