@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { watchAccount, watchDeletion } from "@/lib/account";
+import { signOutAccount, watchAccount, watchDeletion } from "@/lib/account";
 import { convertToReplay, endBroadcast, extendBroadcast, startBroadcast, watchBroadcast, type Broadcast } from "@/lib/broadcast";
 import { LANDING_URL } from "@/lib/links";
 import { startDm, type DmHandle } from "@/lib/dm";
@@ -864,6 +864,27 @@ export function Office() {
     void Promise.race([cleanup, new Promise((r) => setTimeout(r, 1000))]).then(() => window.location.assign(LANDING_URL));
   };
 
+  /** 로그아웃: 로그인이 풀리면 규칙상 자리·위치를 못 지우므로 먼저 정리(최대 1초)한 뒤 로그아웃 → 입장 화면 */
+  const [signingOut, setSigningOut] = useState(false);
+  const logout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    setAccountOpen(false);
+    const cleanup = Promise.allSettled([dmRef.current?.stop(), roomRef.current?.leave()]);
+    await Promise.race([cleanup, new Promise((r) => setTimeout(r, 1000))]);
+    try {
+      await signOutAccount();
+      // 라우터 이동이면 Next 가 이 스터디룸 화면을 숨긴 채 살려 둬서, 다시 로그인했을 때 끝난 방 상태로 돌아옴
+      // → 페이지를 새로 불러 깨끗한 입장 화면으로
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 일부러 전체 새로고침
+      window.location.assign("/");
+    } catch (e) {
+      console.error("[account] 로그아웃 실패", e);
+      setSigningOut(false);
+      showToast("로그아웃하지 못했어요. 다시 시도해 주세요.");
+    }
+  };
+
   if (kicked) {
     return (
       <main className="glacier-sky flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
@@ -977,6 +998,16 @@ export function Office() {
               )}
             </button>
           )}
+          {me && (
+            <button
+              type="button"
+              onClick={logout}
+              disabled={signingOut}
+              className="rounded-full px-2 py-1.5 text-xs font-bold text-ink-300 hover:bg-white/5 hover:text-ink-100 disabled:opacity-50"
+            >
+              {signingOut ? "로그아웃 중…" : "로그아웃"}
+            </button>
+          )}
           <a href={LANDING_URL} onClick={exitToLanding} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-ink-200 hover:bg-white/5">
             나가기
           </a>
@@ -989,6 +1020,7 @@ export function Office() {
           now={serverNow}
           onRenamed={(name) => showToast(`✏️ 닉네임을 ${name}(으)로 바꿨어요`)}
           onDeletionRequested={() => setAccountOpen(false)}
+          onSignOut={logout}
           onClose={() => setAccountOpen(false)}
         />
       )}

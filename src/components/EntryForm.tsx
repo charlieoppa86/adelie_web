@@ -201,7 +201,7 @@ export function EntryForm() {
         onClick={() => run(signOutAccount)}
         className="mt-3 w-full text-center text-xs text-ink-400 underline-offset-4 hover:text-ink-200 hover:underline"
       >
-        다른 계정으로 로그인
+        로그아웃
       </button>
     </div>
   );
@@ -381,7 +381,7 @@ function VerifyEmail(props: { email: string; onSignOut: () => void }) {
           인증 메일 다시 보내기
         </button>
         <button type="button" disabled={busy} className={LINK} onClick={props.onSignOut}>
-          다른 계정으로 로그인
+          로그아웃
         </button>
       </div>
     </div>
