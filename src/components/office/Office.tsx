@@ -110,6 +110,22 @@ export function Office() {
   const [flagged, setFlagged] = useState<FlaggedTarget[]>([]);
   const [adminOpen, setAdminOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  /** 상단 "나가기" 메뉴 (그냥 나가기 · 로그아웃) — 바깥을 누르거나 Esc 면 닫힘 */
+  const [exitOpen, setExitOpen] = useState(false);
+  const exitMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!exitOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (!exitMenuRef.current?.contains(e.target as Node)) setExitOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setExitOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [exitOpen]);
   const [kicked, setKicked] = useState<{ message: string; until: number } | null>(null);
   /** 스터디 LIVE 강의 (한 번에 하나) */
   const [broadcast, setBroadcast] = useState<Broadcast | null>(null);
@@ -869,7 +885,6 @@ export function Office() {
   const logout = async () => {
     if (signingOut) return;
     setSigningOut(true);
-    setAccountOpen(false);
     const cleanup = Promise.allSettled([dmRef.current?.stop(), roomRef.current?.leave()]);
     await Promise.race([cleanup, new Promise((r) => setTimeout(r, 1000))]);
     try {
@@ -998,19 +1013,54 @@ export function Office() {
               )}
             </button>
           )}
-          {me && (
+          {/* 나가기: 누르면 "그냥 나가기 · 로그아웃" 고르는 작은 메뉴 */}
+          <div ref={exitMenuRef} className="relative">
             <button
               type="button"
-              onClick={logout}
+              onClick={() => setExitOpen((v) => !v)}
               disabled={signingOut}
-              className="rounded-full px-2 py-1.5 text-xs font-bold text-ink-300 hover:bg-white/5 hover:text-ink-100 disabled:opacity-50"
+              aria-haspopup="menu"
+              aria-expanded={exitOpen}
+              aria-controls="exit-menu"
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-ink-200 hover:bg-white/5 disabled:opacity-50"
             >
-              {signingOut ? "로그아웃 중…" : "로그아웃"}
+              {signingOut ? "로그아웃 중…" : "나가기 ▾"}
             </button>
-          )}
-          <a href={LANDING_URL} onClick={exitToLanding} className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-ink-200 hover:bg-white/5">
-            나가기
-          </a>
+            {exitOpen && (
+              <div
+                id="exit-menu"
+                role="menu"
+                className="absolute right-0 top-full z-[70] mt-1.5 w-40 overflow-hidden rounded-xl border border-white/10 bg-ink-900/95 py-1 shadow-xl backdrop-blur"
+              >
+                <a
+                  role="menuitem"
+                  href={LANDING_URL}
+                  onClick={(e) => {
+                    setExitOpen(false);
+                    exitToLanding(e);
+                  }}
+                  className="block px-3 py-2 text-sm text-ink-100 hover:bg-white/10"
+                >
+                  🚪 그냥 나가기
+                  <span className="block text-[11px] text-ink-400">로그인은 그대로 유지</span>
+                </a>
+                {me && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setExitOpen(false);
+                      void logout();
+                    }}
+                    className="block w-full px-3 py-2 text-left text-sm text-ink-100 hover:bg-white/10"
+                  >
+                    👋 로그아웃
+                    <span className="block text-[11px] text-ink-400">이 기기에서 계정 로그아웃</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -1020,7 +1070,6 @@ export function Office() {
           now={serverNow}
           onRenamed={(name) => showToast(`✏️ 닉네임을 ${name}(으)로 바꿨어요`)}
           onDeletionRequested={() => setAccountOpen(false)}
-          onSignOut={logout}
           onClose={() => setAccountOpen(false)}
         />
       )}

@@ -42,7 +42,6 @@ export function AccountDialog(props: {
   now: () => number;
   onRenamed: (name: string) => void;
   onDeletionRequested: (deleteAt: number) => void;
-  onSignOut: () => void;
   onClose: () => void;
 }) {
   const { uid, now, onClose } = props;
@@ -89,7 +88,6 @@ export function AccountDialog(props: {
               props.onRenamed(p.name);
             }}
             onDelete={() => setView("delete")}
-            onSignOut={props.onSignOut}
             onClose={onClose}
           />
         ) : (
@@ -106,7 +104,6 @@ function RenameSection(props: {
   now: () => number;
   onRenamed: (p: AccountProfile) => void;
   onDelete: () => void;
-  onSignOut: () => void;
   onClose: () => void;
 }) {
   const { profile } = props;
@@ -186,22 +183,13 @@ function RenameSection(props: {
         </div>
       </form>
 
-      <div className="mt-5 flex justify-center gap-5 border-t border-white/10 pt-3">
-        <button
-          type="button"
-          onClick={props.onSignOut}
-          className="text-xs font-bold text-ink-200 underline-offset-4 hover:text-white hover:underline"
-        >
-          로그아웃
-        </button>
-        <button
-          type="button"
-          onClick={props.onDelete}
-          className="text-xs text-ink-400 underline-offset-4 hover:text-coral-300 hover:underline"
-        >
-          회원 탈퇴
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={props.onDelete}
+        className="mt-5 w-full border-t border-white/10 pt-3 text-center text-xs text-ink-400 underline-offset-4 hover:text-coral-300 hover:underline"
+      >
+        회원 탈퇴
+      </button>
     </>
   );
 }
