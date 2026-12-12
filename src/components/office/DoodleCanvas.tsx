@@ -50,6 +50,17 @@ import {
 } from "@/lib/doodle";
 import { DOODLE_INK, doodleColorOf as doodleColor } from "./doodleColor";
 
+type DoodleTheme = "dark" | "light";
+/** 낙서장 테마: 기본은 다크, 메뉴에서 바꾸면 이 브라우저에 기억 */
+const THEME_KEY = "adelie.doodle.theme";
+function savedTheme(): DoodleTheme {
+  try {
+    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
 declare global {
   interface Window {
     EXCALIDRAW_ASSET_PATH?: string | string[];
@@ -118,6 +129,15 @@ export interface DoodleCanvasProps {
 
 export default function DoodleCanvas({ me, isAdmin, showAuthors, onToast, onAuthors }: DoodleCanvasProps) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const [theme, setTheme] = useState<DoodleTheme>(savedTheme);
+  const pickTheme = useCallback((t: DoodleTheme) => {
+    setTheme(t);
+    try {
+      localStorage.setItem(THEME_KEY, t);
+    } catch {
+      /* 저장 못 해도 이번 화면에선 바뀜 */
+    }
+  }, []);
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
   const remote = useRef(new Map<string, Remote>());
   /** 서버에 있는(또는 방금 보낸) 버전 — 이보다 높아진 내 요소만 보냄 */
@@ -454,7 +474,7 @@ export default function DoodleCanvas({ me, isAdmin, showAuthors, onToast, onAuth
           setApi(a);
         }}
         langCode="ko-KR"
-        theme="light"
+        theme={theme}
         isCollaborating
         aiEnabled={false}
         onChange={onChange}
@@ -470,13 +490,14 @@ export default function DoodleCanvas({ me, isAdmin, showAuthors, onToast, onAuth
             export: false,
             loadScene: false,
             saveToActiveFile: false,
-            toggleTheme: false,
+            toggleTheme: true,
             saveAsImage: true,
           },
           tools: { image: true },
         }}
       >
         <MainMenu>
+          <MainMenu.DefaultItems.ToggleTheme onSelect={pickTheme} />
           <MainMenu.DefaultItems.SaveAsImage />
           <MainMenu.DefaultItems.Help />
         </MainMenu>

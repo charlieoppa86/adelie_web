@@ -174,7 +174,7 @@ export function DoodleDialog(props: {
             </button>
           </div>
         </div>
-        <div className="relative flex-1 bg-white">
+        <div className="relative flex-1 bg-[#121212]">
           <DoodleCanvas me={props.me} isAdmin={props.isAdmin} showAuthors={showAuthors} onToast={props.onToast} onAuthors={setAuthors} />
         </div>
       </div>
