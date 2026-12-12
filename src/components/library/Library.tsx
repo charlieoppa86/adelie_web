@@ -48,7 +48,7 @@ export function Library() {
   useEffect(
     () =>
       watchAccount((a) => {
-        if (a.status === "signedOut" || a.status === "needsProfile" || a.status === "pendingDeletion") router.replace("/");
+        if (a.status !== "loading" && a.status !== "ready") router.replace("/");
         else if (a.status === "ready") setMe({ uid: a.user.uid, name: a.profile.name, role: a.profile.role });
       }),
     [router],

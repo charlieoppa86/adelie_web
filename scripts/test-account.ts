@@ -10,7 +10,8 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ??= "127.0.0.1:9000";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
 
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { createVerifiedUser } from "./emulatorUser";
 import { connectDatabaseEmulator, get, getDatabase, ref, serverTimestamp, set, update, type Database } from "firebase/database";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { execFileSync } from "node:child_process";
@@ -65,7 +66,7 @@ async function makePenguin(label: string): Promise<Penguin> {
   connectDatabaseEmulator(db, "127.0.0.1", 9000);
   const fns = getFunctions(app, "asia-southeast1");
   connectFunctionsEmulator(fns, "127.0.0.1", 5001);
-  const cred = await createUserWithEmailAndPassword(auth, `${label}-${tag}@test.local`, "password123");
+  const cred = await createVerifiedUser(auth, PROJECT, `${label}-${tag}@test.local`);
   const name = `탈퇴${label}${tag}`.slice(0, 12);
   await update(ref(db), {
     [`nicknames/${name.toLowerCase()}`]: cred.user.uid,

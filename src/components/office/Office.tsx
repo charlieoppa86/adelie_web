@@ -359,7 +359,7 @@ export function Office() {
     };
 
     const stopWatching = watchAccount((a) => {
-      if (a.status === "signedOut" || a.status === "needsProfile" || a.status === "pendingDeletion") router.replace("/");
+      if (a.status !== "loading" && a.status !== "ready") router.replace("/");
       else if (a.status === "ready" && !room) start(a.user.uid, a.profile);
     });
 

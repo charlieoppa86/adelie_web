@@ -17,7 +17,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 
 export const DELETE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
-/** 탈퇴 신청은 구글로 다시 로그인한 지 이 시간 안에만 */
+/** 탈퇴 신청은 본인 확인(구글 재로그인 · 비밀번호)한 지 이 시간 안에만 */
 const RECENT_LOGIN_S = 5 * 60;
 const REGION = "asia-southeast1";
 const DB_URL = "https://adelie-8e417-default-rtdb.asia-southeast1.firebasedatabase.app";
@@ -31,7 +31,7 @@ export const requestAccountDeletion = onCall({ region: REGION }, async (req) => 
   if (!uid) throw new HttpsError("unauthenticated", "로그인이 필요해요.");
   const authTime = Number(req.auth.token.auth_time) || 0;
   if (Date.now() / 1000 - authTime > RECENT_LOGIN_S)
-    throw new HttpsError("failed-precondition", "구글 계정을 다시 확인해 주세요.", { reason: "recent-login" });
+    throw new HttpsError("failed-precondition", "본인 확인을 다시 해 주세요.", { reason: "recent-login" });
 
   const root = db();
   const [user, ban] = await Promise.all([root.child(`users/${uid}`).get(), root.child(`bans/${uid}/until`).get()]);

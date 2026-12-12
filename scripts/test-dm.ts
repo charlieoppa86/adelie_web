@@ -3,7 +3,8 @@
  * 실행: npm run test:dm  (npm run dev 중이면 켜져 있는 에뮬레이터를 씀)
  */
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { createVerifiedUser } from "./emulatorUser";
 import { connectDatabaseEmulator, get, getDatabase, goOffline, ref, serverTimestamp, set, update, type Database } from "firebase/database";
 import { startDm, type DmHandle } from "../src/lib/dm";
 import { dismiss, kick, setRole, watchBan, watchFlags, type FlaggedTarget } from "../src/lib/moderation";
@@ -50,7 +51,7 @@ async function make(label: string): Promise<P> {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   const db = getDatabase(app);
   connectDatabaseEmulator(db, "127.0.0.1", 9000);
-  const cred = await createUserWithEmailAndPassword(auth, `${label}-${tag}@test.local`, "password123");
+  const cred = await createVerifiedUser(auth, PROJECT, `${label}-${tag}@test.local`);
   const name = `${label}${tag}`;
   await update(ref(db), {
     [`nicknames/${name.toLowerCase()}`]: cred.user.uid,

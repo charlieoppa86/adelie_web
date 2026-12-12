@@ -16,6 +16,13 @@ service firebase.storage {
       return request.auth != null && firestore.exists(path) ? firestore.get(path).data.role : 'student';
     }
     function isStaff() { return role() in ['teacher', 'admin']; }
+    // 이메일 · 비밀번호 가입은 메일 인증을 마쳐야 함 (Google 계정은 늘 인증됨)
+    function verified() {
+      return request.auth != null && (
+        request.auth.token.get('email_verified', false) == true
+        || request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'password'
+      );
+    }
 
     function canEdit(docId) {
       let path = /databases/(default)/documents/library/$(docId);
@@ -25,8 +32,8 @@ service firebase.storage {
     }
 
     match /doodle/{board}/{fileId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
+      allow read: if verified();
+      allow create: if verified()
         && request.resource.size < 4 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|webp|gif)');
       allow delete: if role() == 'admin';

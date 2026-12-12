@@ -6,7 +6,7 @@
       ".indexOn": ["deleteAt"],
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid === $uid && !data.exists()",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && (auth.provider !== 'password' || auth.token.email_verified === true)",
         ".validate": "newData.hasChildren(['name', 'role', 'createdAt'])",
         "name": {
           ".write": "auth != null && auth.uid === $uid && data.exists() && !data.parent().child('deleteAt').exists() && (!data.parent().child('prevNameChangedAt').exists() || data.parent().child('prevNameChangedAt').val() <= now - 2592000000) && newData.parent().child('nameChangedAt').val() === now",

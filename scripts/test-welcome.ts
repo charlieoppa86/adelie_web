@@ -13,7 +13,8 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ??= "127.0.0.1:9000";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
 
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInAnonymously, type UserCredential } from "firebase/auth";
+import { connectAuthEmulator, getAuth, signInAnonymously, type UserCredential } from "firebase/auth";
+import { createVerifiedUser } from "./emulatorUser";
 import { connectDatabaseEmulator, get, getDatabase, ref, serverTimestamp, set, update, type Database } from "firebase/database";
 
 const PROJECT = "adelie-8e417";
@@ -56,7 +57,7 @@ async function client(label: string, withEmail = true): Promise<Client> {
   const db = getDatabase(app);
   connectDatabaseEmulator(db, "127.0.0.1", 9000);
   const cred: UserCredential = withEmail
-    ? await createUserWithEmailAndPassword(auth, `${label}-${tag}@test.local`, "password123")
+    ? await createVerifiedUser(auth, PROJECT, `${label}-${tag}@test.local`)
     : await signInAnonymously(auth);
   return { app, db, uid: cred.user.uid };
 }

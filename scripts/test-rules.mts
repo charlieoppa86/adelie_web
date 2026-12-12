@@ -69,6 +69,16 @@ await check("스스로 강사으로 승격 불가", () => assertFails(set(ref(db
 await check("닉네임 예약을 빼앗을 수 없음", () => assertFails(set(ref(db(bob), "nicknames/펭귄penguin"), "bob")));
 await check("로그인 안 하면 프로필 읽기 불가", () => assertFails(get(ref(db(anon), "users/alice"))));
 
+console.log("이메일 가입 · 메일 인증");
+const mailNew = env.authenticatedContext("mailnew", { email: "new@test.local", email_verified: false, firebase: { sign_in_provider: "password" } });
+const mailOk = env.authenticatedContext("mailok", { email: "ok@test.local", email_verified: true, firebase: { sign_in_provider: "password" } });
+const googler = env.authenticatedContext("googler", { email: "g@gmail.com", email_verified: true, firebase: { sign_in_provider: "google.com" } });
+await check("메일 인증 전 이메일 계정은 가입(프로필 생성) 불가", () => assertFails(signup(mailNew, "mailnew", "인증전펭귄")));
+await check("메일 인증 전엔 닉네임 예약만 따로 해도 거부", () => assertFails(set(ref(db(mailNew), "nicknames/인증전펭귄"), "mailnew")));
+await check("메일 인증 전엔 스터디룸을 볼 수 없음", () => assertFails(get(ref(db(mailNew), "rooms/main/players"))));
+await check("메일 인증한 이메일 계정은 가입 가능", () => assertSucceeds(signup(mailOk, "mailok", "인증펭귄")));
+await check("Google 계정은 그대로 가입 가능", () => assertSucceeds(signup(googler, "googler", "구글펭귄")));
+
 console.log("스터디룸 접속 · 위치");
 await check("프로필 없는 계정은 스터디룸 못 봄", () => assertFails(get(ref(db(carol), "rooms/main"))));
 await check("가입한 펭귄은 스터디룸 볼 수 있음", () => assertSucceeds(get(ref(db(bob), "rooms/main"))));

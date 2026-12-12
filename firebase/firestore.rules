@@ -19,7 +19,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
 
-    function signedIn() { return request.auth != null; }
+    // 이메일 · 비밀번호 가입은 메일 인증을 마쳐야 로그인으로 침 (Google 계정은 늘 인증됨)
+    function signedIn() {
+      return request.auth != null && (
+        request.auth.token.get('email_verified', false) == true
+        || request.auth.token.get('firebase', {}).get('sign_in_provider', '') != 'password'
+      );
+    }
     function roleDoc() { return /databases/$(db)/documents/roles/$(request.auth.uid); }
     function role() {
       return signedIn() && exists(roleDoc()) ? get(roleDoc()).data.role : 'student';

@@ -132,6 +132,11 @@ await check("학생은 읽기", () => assertSucceeds(getDoc(doc(fs(stu), "librar
 await check("학생은 못 고침", () => assertFails(saveBody(stu, "d1", "student", "학생")));
 await check("학생은 못 지움", () => assertFails(deleteDoc(doc(fs(stu), "library/d1"))));
 await check("로그인 안 하면 못 읽음", () => assertFails(getDoc(doc(fs(anon), "library/d1"))));
+const mailNew = env.authenticatedContext("mailnew", { email_verified: false, firebase: { sign_in_provider: "password" } });
+const mailOk = env.authenticatedContext("mailok", { email_verified: true, firebase: { sign_in_provider: "password" } });
+await check("메일 인증 전 이메일 계정은 못 읽음", () => assertFails(getDoc(doc(fs(mailNew), "library/d1"))));
+await check("메일 인증한 이메일 계정은 읽기", () => assertSucceeds(getDoc(doc(fs(mailOk), "library/d1"))));
+await check("메일 인증 전엔 강의 일정도 못 읽음", () => assertFails(getDocs(collection(fs(mailNew), "schedule"))));
 
 console.log("목록 질의 (화면과 같은 조건)");
 await check("학생: 모두에게 공유만", async () => {
@@ -171,6 +176,15 @@ await check("이미지가 아닌 파일 거부", () =>
 await check("없는 자료 폴더엔 못 올림", () => assertFails(uploadBytes(sref(st(t1), "library/nope/a.png"), png, { contentType: "image/png" })));
 await check("다른 강사도 공유 자료 이미지 지우기", () => assertSucceeds(deleteObject(sref(st(t2), "library/d1/c.png"))));
 await check("작성자는 이미지 지우기", () => assertSucceeds(deleteObject(sref(st(t1), "library/d1/a.png"))));
+await check("낙서장: 메일 인증 전 이메일 계정은 이미지 못 올림", () =>
+  assertFails(uploadBytes(sref(st(mailNew), "doodle/main/x.png"), png, { contentType: "image/png" })),
+);
+await check("낙서장: 메일 인증한 이메일 계정은 올리기", () =>
+  assertSucceeds(uploadBytes(sref(st(mailOk), "doodle/main/y.png"), png, { contentType: "image/png" })),
+);
+await check("낙서장: 학생(Google)은 올리기", () =>
+  assertSucceeds(uploadBytes(sref(st(stu), "doodle/main/z.png"), png, { contentType: "image/png" })),
+);
 
 console.log("삭제");
 await check("작성자가 본문 · 자료 지우기", () => {

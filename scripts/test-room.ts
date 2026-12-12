@@ -4,7 +4,8 @@
  * 실행: npm run test:room  (npm run dev 중이면 켜져 있는 에뮬레이터를 씀)
  */
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { createVerifiedUser } from "./emulatorUser";
 import { connectDatabaseEmulator, getDatabase, goOffline, ref, serverTimestamp, update, type Database } from "firebase/database";
 import { joinRoom, type RoomEvents, type RoomHandle } from "../src/lib/room";
 import type { PlayerState } from "../src/shared/protocol";
@@ -47,7 +48,7 @@ async function makePenguin(label: string): Promise<Penguin> {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   const db = getDatabase(app);
   connectDatabaseEmulator(db, "127.0.0.1", 9000);
-  const cred = await createUserWithEmailAndPassword(auth, `${label}-${tag}@test.local`, "password123");
+  const cred = await createVerifiedUser(auth, PROJECT, `${label}-${tag}@test.local`);
   const name = `테스트${label}${tag}`.slice(0, 12);
   await update(ref(db), {
     [`nicknames/${name.toLowerCase()}`]: cred.user.uid,

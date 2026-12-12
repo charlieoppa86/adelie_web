@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   RENAME_LIMIT,
+  isPasswordUser,
   loadAccountProfile,
   renameAllowance,
   renameNickname,
@@ -24,6 +25,7 @@ const RENAME_ERRORS: Record<RenameError, string> = {
 const DELETE_ERRORS: Record<Exclude<DeletionError, "cancelled">, string> = {
   admin: "관리자 계정은 탈퇴할 수 없어요. 다른 관리자에게 역할 변경을 부탁한 뒤 탈퇴해 주세요.",
   banned: "스터디룸 퇴장 기간이 끝난 뒤에 탈퇴할 수 있어요.",
+  "wrong-password": "비밀번호가 맞지 않아요.",
   unknown: "탈퇴 신청을 하지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
@@ -195,18 +197,22 @@ function RenameSection(props: {
 function DeleteSection(props: { profile: AccountProfile; onDone: (deleteAt: number) => void; onBack: () => void }) {
   const { profile } = props;
   const [confirm, setConfirm] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isAdmin = profile.role === "admin";
   const matches = confirm.trim() === profile.name;
+  // 이메일로 가입한 펭귄은 구글 팝업 대신 비밀번호로 본인 확인
+  const currentUser = firebaseAuth().currentUser;
+  const byPassword = !!currentUser && isPasswordUser(currentUser);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const user = firebaseAuth().currentUser;
-    if (busy || !matches || !user) return;
+    if (busy || !matches || !user || (byPassword && !password)) return;
     setBusy(true);
     setError(null);
-    const r = await requestDeletion(user);
+    const r = await requestDeletion(user, byPassword ? password : undefined);
     setBusy(false);
     if (typeof r === "number") return props.onDone(r);
     if (r !== "cancelled") setError(DELETE_ERRORS[r]);
@@ -241,7 +247,23 @@ function DeleteSection(props: { profile: AccountProfile; onDone: (deleteAt: numb
             autoComplete="off"
             className={INPUT}
           />
-          <p className="mt-1.5 text-xs text-ink-400">신청 버튼을 누르면 구글 계정을 한 번 더 확인해요.</p>
+          {byPassword ? (
+            <>
+              <label htmlFor="delete-password" className="mt-3 block text-sm font-bold text-brand-100">
+                본인 확인을 위해 비밀번호를 입력해 주세요
+              </label>
+              <input
+                id="delete-password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className={INPUT}
+              />
+            </>
+          ) : (
+            <p className="mt-1.5 text-xs text-ink-400">신청 버튼을 누르면 구글 계정을 한 번 더 확인해요.</p>
+          )}
           {error && <p className="mt-2 text-xs font-bold text-coral-300">{error}</p>}
         </>
       )}
@@ -252,7 +274,7 @@ function DeleteSection(props: { profile: AccountProfile; onDone: (deleteAt: numb
         </button>
         <button
           type="submit"
-          disabled={busy || isAdmin || !matches}
+          disabled={busy || isAdmin || !matches || (byPassword && !password)}
           className="rounded-xl bg-red-500 py-2.5 text-sm font-extrabold text-white hover:bg-red-400 disabled:opacity-50"
         >
           {busy ? "확인 중…" : "탈퇴 신청"}

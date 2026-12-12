@@ -1,5 +1,5 @@
 /**
- * 계정: Google 로그인 + Realtime Database 프로필(users/{uid}) + 닉네임 예약(nicknames/{소문자 닉네임}).
+ * 계정: Google 로그인 또는 이메일·비밀번호 가입(메일 인증 필수) + Realtime Database 프로필(users/{uid}) + 닉네임 예약(nicknames/{소문자 닉네임}).
  * 규칙은 firebase/database.rules.json 참고.
  *
  * - 닉네임 변경: 30일에 2번까지 (nameChangedAt · prevNameChangedAt 로 규칙이 셈)
@@ -7,9 +7,15 @@
  * - 회원 탈퇴: 신청하면 7일 유예(deleteAt) 뒤 서버가 지움. 그 전에 다시 로그인해 취소하면 복구 (functions/account.js)
  */
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
+  createUserWithEmailAndPassword,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   reauthenticateWithPopup,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
   type User,
@@ -36,6 +42,8 @@ export interface AccountProfile {
 export type AccountState =
   | { status: "loading" }
   | { status: "signedOut" }
+  /** 이메일로 가입했지만 메일의 인증 링크를 아직 누르지 않음 — 닉네임 정하기 · 입장 전 */
+  | { status: "needsVerification"; user: User }
   | { status: "needsProfile"; user: User }
   | { status: "pendingDeletion"; user: User; profile: AccountProfile; deleteAt: number }
   | { status: "ready"; user: User; profile: AccountProfile };
@@ -55,12 +63,20 @@ export async function loadAccountProfile(uid: string): Promise<AccountProfile | 
   };
 }
 
+/** 이메일·비밀번호로 가입한 계정인지 (Google 계정은 이메일이 이미 인증돼 있음) */
+export const isPasswordUser = (user: User) => user.providerData.some((p) => p.providerId === "password");
+const needsVerification = (user: User) => isPasswordUser(user) && !user.emailVerified;
+
+/** 인증 링크를 누른 뒤 "인증했어요"를 누르면 모든 구독을 다시 평가하기 위한 목록 */
+const rechecks = new Set<() => void>();
+
 /** 로그인 상태와 프로필을 함께 구독합니다. 반환값은 구독 해제 함수. */
 export function watchAccount(cb: (s: AccountState) => void): () => void {
   let seq = 0;
-  return onAuthStateChanged(firebaseAuth(), async (user) => {
+  const evaluate = async (user: User | null) => {
     const my = ++seq;
     if (!user) return cb({ status: "signedOut" });
+    if (needsVerification(user)) return cb({ status: "needsVerification", user });
     cb({ status: "loading" });
     try {
       const profile = await loadAccountProfile(user.uid);
@@ -72,11 +88,116 @@ export function watchAccount(cb: (s: AccountState) => void): () => void {
       console.error("[account] 프로필을 불러오지 못했어요", e);
       if (my === seq) cb({ status: "needsProfile", user });
     }
-  });
+  };
+  const recheck = () => void evaluate(firebaseAuth().currentUser);
+  rechecks.add(recheck);
+  const stop = onAuthStateChanged(firebaseAuth(), evaluate);
+  return () => {
+    rechecks.delete(recheck);
+    stop();
+  };
+}
+
+/**
+ * 메일의 인증 링크를 눌렀는지 서버에서 다시 확인합니다.
+ * 새 토큰(email_verified 포함)을 받아야 데이터베이스 규칙도 인증된 것으로 봅니다.
+ */
+export async function recheckVerification(): Promise<boolean> {
+  const user = firebaseAuth().currentUser;
+  if (!user) return false;
+  await user.reload();
+  if (user.emailVerified) await user.getIdToken(true);
+  rechecks.forEach((r) => r());
+  return user.emailVerified;
 }
 
 export async function signInWithGoogle() {
   await signInWithPopup(firebaseAuth(), new GoogleAuthProvider());
+}
+
+/* ---------- 이메일 · 비밀번호 ---------- */
+
+export const PASSWORD_MIN = 8;
+
+/** 인증 · 재설정 메일의 링크를 누르면 돌아올 곳 (입장 화면) */
+const actionLink = () => ({ url: `${window.location.origin}/` });
+
+export type EmailAuthError =
+  | "invalid-email"
+  | "weak-password"
+  | "email-in-use"
+  | "wrong-credentials"
+  | "too-many"
+  | "unknown";
+
+function emailError(e: unknown): EmailAuthError {
+  const code = (e as { code?: string })?.code ?? "";
+  switch (code) {
+    case "auth/invalid-email":
+      return "invalid-email";
+    case "auth/weak-password":
+    case "auth/password-does-not-meet-requirements":
+      return "weak-password";
+    case "auth/email-already-in-use":
+      return "email-in-use";
+    case "auth/invalid-credential":
+    case "auth/invalid-login-credentials":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "wrong-credentials";
+    case "auth/too-many-requests":
+      return "too-many";
+    default:
+      console.error("[account]", e);
+      return "unknown";
+  }
+}
+
+/** 이메일로 가입하고 인증 메일을 보냅니다. 성공하면 null */
+export async function signUpWithEmail(email: string, password: string): Promise<EmailAuthError | null> {
+  if (password.length < PASSWORD_MIN) return "weak-password";
+  try {
+    const cred = await createUserWithEmailAndPassword(firebaseAuth(), email.trim(), password);
+    await sendEmailVerification(cred.user, actionLink()).catch((e) => console.error("[account] 인증 메일 실패", e));
+    return null;
+  } catch (e) {
+    return emailError(e);
+  }
+}
+
+export async function signInWithEmail(email: string, password: string): Promise<EmailAuthError | null> {
+  try {
+    await signInWithEmailAndPassword(firebaseAuth(), email.trim(), password);
+    return null;
+  } catch (e) {
+    return emailError(e);
+  }
+}
+
+/** 인증 메일 다시 보내기 */
+export async function resendVerification(): Promise<EmailAuthError | null> {
+  const user = firebaseAuth().currentUser;
+  if (!user) return "unknown";
+  try {
+    await sendEmailVerification(user, actionLink());
+    return null;
+  } catch (e) {
+    return emailError(e);
+  }
+}
+
+/**
+ * 비밀번호 재설정 메일. 가입하지 않은 이메일이어도 똑같이 "보냈어요"라고 답해
+ * 어떤 이메일이 가입했는지 알 수 없게 합니다.
+ */
+export async function sendPasswordReset(email: string): Promise<EmailAuthError | null> {
+  try {
+    await sendPasswordResetEmail(firebaseAuth(), email.trim(), actionLink());
+    return null;
+  } catch (e) {
+    const r = emailError(e);
+    return r === "wrong-credentials" ? null : r;
+  }
 }
 
 export async function signOutAccount() {
@@ -152,16 +273,26 @@ export async function renameNickname(uid: string, profile: AccountProfile, rawNa
 
 /* ---------- 회원 탈퇴 (7일 유예) ---------- */
 
-export type DeletionError = "cancelled" | "admin" | "banned" | "unknown";
+export type DeletionError = "cancelled" | "admin" | "banned" | "wrong-password" | "unknown";
 
-/** 구글로 다시 로그인해 본인 확인 → 서버에 탈퇴 신청. 성공하면 지워지는 시각 */
-export async function requestDeletion(user: User): Promise<number | DeletionError> {
+/**
+ * 본인 확인(Google 계정은 다시 로그인, 이메일 계정은 비밀번호) → 서버에 탈퇴 신청.
+ * 성공하면 지워지는 시각
+ */
+export async function requestDeletion(user: User, password?: string): Promise<number | DeletionError> {
   try {
-    await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    if (isPasswordUser(user)) {
+      if (!password || !user.email) return "wrong-password";
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    } else {
+      await reauthenticateWithPopup(user, new GoogleAuthProvider());
+    }
     await user.getIdToken(true); // 방금 로그인한 시각이 담긴 토큰으로
   } catch (e) {
     const code = (e as { code?: string })?.code;
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "cancelled";
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/invalid-login-credentials")
+      return "wrong-password";
     console.error("[account] 본인 확인 실패", e);
     return "unknown";
   }

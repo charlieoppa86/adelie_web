@@ -12,7 +12,8 @@ process.env.FIREBASE_DATABASE_EMULATOR_HOST ??= "127.0.0.1:9000";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
 
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from "firebase/auth";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { createVerifiedUser } from "./emulatorUser";
 import { connectDatabaseEmulator, get, getDatabase, ref, serverTimestamp, set, update, type Database } from "firebase/database";
 
 const PROJECT = "adelie-8e417";
@@ -52,7 +53,7 @@ async function client(label: string, opts: { profile?: boolean; role?: "admin" }
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   const db = getDatabase(app);
   connectDatabaseEmulator(db, "127.0.0.1", 9000);
-  const cred = await createUserWithEmailAndPassword(auth, `${label}-${tag}@test.local`, "password123");
+  const cred = await createVerifiedUser(auth, PROJECT, `${label}-${tag}@test.local`);
   const uid = cred.user.uid;
   const name = `${label}${tag}`;
   if (opts.profile !== false) await admin("PUT", `users/${uid}`, { name, role: opts.role ?? "student", createdAt: Date.now() });

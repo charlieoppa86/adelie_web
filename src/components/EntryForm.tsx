@@ -3,13 +3,20 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  PASSWORD_MIN,
   cancelDeletion,
   createProfile,
+  recheckVerification,
+  resendVerification,
+  sendPasswordReset,
+  signInWithEmail,
   signInWithGoogle,
   signOutAccount,
+  signUpWithEmail,
   watchAccount,
   type AccountState,
   type CreateProfileError,
+  type EmailAuthError,
 } from "@/lib/account";
 import { NICKNAME_RE } from "@/shared/protocol";
 import { formatDate } from "@/components/office/AccountDialog";
@@ -24,7 +31,19 @@ const PROFILE_ERRORS: Record<CreateProfileError, string> = {
   unknown: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
 };
 
-/** 입장: Google 로그인 → (처음이면) 닉네임 정하기 → 스터디룸 입장 */
+const EMAIL_ERRORS: Record<EmailAuthError, string> = {
+  "invalid-email": "이메일 주소를 다시 확인해 주세요.",
+  "weak-password": `비밀번호는 ${PASSWORD_MIN}자 이상으로 정해 주세요.`,
+  "email-in-use": "이미 가입된 이메일이에요. 로그인하거나, Google로 가입했다면 Google로 입장해 주세요.",
+  "wrong-credentials": "이메일 또는 비밀번호가 맞지 않아요.",
+  "too-many": "시도가 너무 많았어요. 잠시 후 다시 시도해 주세요.",
+  unknown: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+};
+const INPUT =
+  "mt-2 w-full rounded-xl border border-white/15 bg-ink-900/60 px-4 py-3 text-white outline-none placeholder:text-ink-500 focus:border-brand-400";
+const LINK = "text-xs text-ink-400 underline-offset-4 hover:text-ink-200 hover:underline";
+
+/** 입장: Google 또는 이메일 로그인(이메일은 메일 인증 필요) → (처음이면) 닉네임 정하기 → 스터디룸 입장 */
 export function EntryForm() {
   const router = useRouter();
   const [account, setAccount] = useState<AccountState>({ status: "loading" });
@@ -66,7 +85,7 @@ export function EntryForm() {
   if (account.status === "signedOut") {
     return (
       <div className={CARD}>
-        <p className="text-center text-sm text-ink-300">Google 계정으로 들어와요. 가입하면 누구나 입장할 수 있어요.</p>
+        <p className="text-center text-sm text-ink-300">가입하면 누구나 입장할 수 있어요.</p>
         <button
           type="button"
           disabled={busy}
@@ -89,8 +108,18 @@ export function EntryForm() {
           Google로 입장하기
         </button>
         {error && <p className="mt-3 text-center text-xs text-coral-300">{error}</p>}
+        <div className="my-5 flex items-center gap-3 text-xs text-ink-500" aria-hidden="true">
+          <span className="h-px flex-1 bg-white/10" />
+          또는 이메일로
+          <span className="h-px flex-1 bg-white/10" />
+        </div>
+        <EmailForm />
       </div>
     );
+  }
+
+  if (account.status === "needsVerification") {
+    return <VerifyEmail email={account.user.email ?? ""} onSignOut={() => run(signOutAccount)} />;
   }
 
   if (account.status === "pendingDeletion") {
@@ -174,6 +203,187 @@ export function EntryForm() {
       >
         다른 계정으로 로그인
       </button>
+    </div>
+  );
+}
+
+type EmailMode = "signIn" | "signUp" | "reset";
+
+/** 이메일 로그인 · 가입 · 비밀번호 찾기 (가입하면 인증 메일이 가고, 인증 전엔 입장 불가) */
+function EmailForm() {
+  const [mode, setMode] = useState<EmailMode>("signIn");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const switchTo = (m: EmailMode) => {
+    setMode(m);
+    setError(null);
+    setNotice(null);
+    setPassword("");
+    setConfirm("");
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    setNotice(null);
+    if (mode === "signUp" && password !== confirm) return setError("비밀번호 확인이 맞지 않아요.");
+    setBusy(true);
+    try {
+      if (mode === "reset") {
+        const r = await sendPasswordReset(email);
+        if (r) setError(EMAIL_ERRORS[r]);
+        else setNotice("가입된 이메일이라면 비밀번호 재설정 메일을 보냈어요. 메일함(스팸함도)을 확인해 주세요.");
+      } else {
+        // 성공하면 로그인 상태가 바뀌어 위 EntryForm 이 다음 카드(인증 · 닉네임 · 입장)로 넘어감
+        const r = mode === "signUp" ? await signUpWithEmail(email, password) : await signInWithEmail(email, password);
+        if (r) setError(EMAIL_ERRORS[r]);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const title = { signIn: "로그인", signUp: "이메일로 가입하기", reset: "비밀번호 재설정 메일 받기" }[mode];
+
+  return (
+    <form onSubmit={submit} aria-label={title}>
+      <label htmlFor="email" className="block text-sm font-bold text-brand-100">
+        이메일
+      </label>
+      <input
+        id="email"
+        type="email"
+        required
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        autoComplete="email"
+        placeholder="you@example.com"
+        className={INPUT}
+      />
+      {mode !== "reset" && (
+        <>
+          <label htmlFor="password" className="mt-3 block text-sm font-bold text-brand-100">
+            비밀번호
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            minLength={mode === "signUp" ? PASSWORD_MIN : undefined}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === "signUp" ? "new-password" : "current-password"}
+            placeholder={mode === "signUp" ? `${PASSWORD_MIN}자 이상` : undefined}
+            className={INPUT}
+          />
+        </>
+      )}
+      {mode === "signUp" && (
+        <>
+          <label htmlFor="password-confirm" className="mt-3 block text-sm font-bold text-brand-100">
+            비밀번호 확인
+          </label>
+          <input
+            id="password-confirm"
+            type="password"
+            required
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            autoComplete="new-password"
+            className={INPUT}
+          />
+        </>
+      )}
+      {error && <p className="mt-3 text-center text-xs text-coral-300" role="alert">{error}</p>}
+      {notice && <p className="mt-3 text-center text-xs text-brand-200" role="status">{notice}</p>}
+      <button
+        type="submit"
+        disabled={busy}
+        className="mt-4 w-full rounded-full bg-brand-500 py-3 font-extrabold text-white shadow-brand transition hover:bg-brand-400 active:scale-[.98] disabled:opacity-60"
+      >
+        {busy ? "잠시만요…" : mode === "signUp" ? "가입하고 인증 메일 받기" : mode === "reset" ? "재설정 메일 보내기" : "이메일로 로그인"}
+      </button>
+      <div className="mt-3 flex justify-center gap-4">
+        {mode === "signIn" ? (
+          <>
+            <button type="button" className={LINK} onClick={() => switchTo("signUp")}>
+              이메일로 가입하기
+            </button>
+            <button type="button" className={LINK} onClick={() => switchTo("reset")}>
+              비밀번호를 잊으셨나요?
+            </button>
+          </>
+        ) : (
+          <button type="button" className={LINK} onClick={() => switchTo("signIn")}>
+            로그인으로 돌아가기
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+/** 가입 직후 · 인증 전: 메일의 링크를 누른 뒤 "인증했어요" */
+function VerifyEmail(props: { email: string; onSignOut: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+
+  const check = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      // 인증됐으면 EntryForm 이 닉네임 카드로 넘어감
+      if (!(await recheckVerification()))
+        setMessage({ text: "아직 인증되지 않았어요. 메일의 링크를 누른 뒤 다시 눌러 주세요.", bad: true });
+    } catch (e) {
+      console.error("[account] 인증 확인 실패", e);
+      setMessage({ text: EMAIL_ERRORS.unknown, bad: true });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setBusy(true);
+    setMessage(null);
+    const r = await resendVerification();
+    setBusy(false);
+    setMessage(r ? { text: EMAIL_ERRORS[r], bad: true } : { text: "인증 메일을 다시 보냈어요." });
+  };
+
+  return (
+    <div className={CARD}>
+      <p className="text-center text-3xl" aria-hidden="true">
+        📬
+      </p>
+      <p className="mt-2 text-center text-lg font-extrabold">메일함을 확인해 주세요</p>
+      <p className="mt-2 text-center text-sm text-ink-300">
+        <strong className="break-all text-white">{props.email}</strong>
+        <br />
+        으로 보낸 인증 링크를 누르면 입장할 수 있어요. 메일이 안 보이면 스팸함도 확인해 주세요.
+      </p>
+      <button type="button" disabled={busy} className={PRIMARY} onClick={check}>
+        {busy ? "확인 중…" : "인증했어요"}
+      </button>
+      {message && (
+        <p className={`mt-3 text-center text-xs ${message.bad ? "text-coral-300" : "text-brand-200"}`} role="status">
+          {message.text}
+        </p>
+      )}
+      <div className="mt-3 flex justify-center gap-4">
+        <button type="button" disabled={busy} className={LINK} onClick={resend}>
+          인증 메일 다시 보내기
+        </button>
+        <button type="button" disabled={busy} className={LINK} onClick={props.onSignOut}>
+          다른 계정으로 로그인
+        </button>
+      </div>
     </div>
   );
 }
