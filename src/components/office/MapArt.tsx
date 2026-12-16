@@ -322,7 +322,7 @@ const BANNER: {
   logo: { src: "/decor/century21-logo.png", w: 1260, h: 155 },
   text: { src: "/decor/century21-text.png", w: 1200, h: 415 },
 };
-/** 현수막 판 위치 (캠프 좌표). 아래 끝을 얼음판 그림 끝(y 823)에 맞춰 맨 아래 줄 책상은 윗면 · 자리가 보이게. BANNER_GROUND 는 기둥이 눈에 꽂힌 곳 */
+/** 현수막 판 위치 (캠프 좌표). 맨 아래 줄 책상 자리(y 701) 바로 아래부터 얼음판 그림 끝(y 823)까지 — 그 줄에 앉은 펭귄을 가리지 않게. 아래 전구 끝(약 842)까지 화면에 담기도록 CAMP_FOCUS 아래 끝을 맞춰 둠. BANNER_GROUND 는 기둥이 눈에 꽂힌 곳 */
 const BANNER_BOX = { x: 170, y: 704, w: 600, h: 120 } as const;
 const BANNER_GROUND = 824;
 /** 원본 이미지 1px → 현수막 px: 글씨 · 로고 (로고가 글씨보다 1.67배) */
