@@ -343,6 +343,61 @@ function bannerBulbs(bx: number, by: number, w: number, h: number) {
   return out.map((b, i) => ({ ...b, c: BULB_COLORS[i % BULB_COLORS.length] }));
 }
 
+/** 0 ~ 1 사이 고정 난수 (그릴 때마다 같은 모양) */
+const rand = (i: number) => {
+  const v = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** 현수막 윗면에 쌓인 눈 · 흘러내린 눈 자국 · 아랫변 고드름 */
+function BannerSnow({ bx, by, w, h }: { bx: number; by: number; w: number; h: number }) {
+  const x0 = bx - 4;
+  const x1 = bx + w + 4;
+  const step = 26;
+  const n = Math.round((x1 - x0) / step);
+  const dx = (x1 - x0) / n;
+  // 윗선: 봉긋봉긋한 눈 더미 (높이 8 ~ 15) — 전구가 눈에 꽂힌 것처럼 보이게 두툼하게
+  let top = `M${x0} ${by + 3}`;
+  for (let i = 0; i < n; i++) {
+    const xa = x0 + dx * i;
+    const hgt = 8 + rand(i) * 7;
+    top += `Q${xa + dx / 2} ${by - hgt * 1.7} ${xa + dx} ${by - 3}`;
+  }
+  // 아랫선(오른쪽 → 왼쪽): 판 위로 7px 덮고, 군데군데 흘러내린 눈 (길이 7 ~ 23)
+  const base = by + 7;
+  let bottom = `L${x1} ${base}`;
+  for (let i = n - 1; i >= 0; i--) {
+    const xc = x0 + dx * (i + 0.5) + (rand(i + 50) - 0.5) * dx * 0.5;
+    if (rand(i + 100) < 0.65) {
+      const len = 7 + rand(i + 150) * 16;
+      const r = 3 + rand(i + 200) * 2.6;
+      bottom += `L${xc + r} ${base}C${xc + r} ${base + len} ${xc - r} ${base + len} ${xc - r} ${base}`;
+    }
+  }
+  const d = `${top}${bottom}L${x0} ${base}Z`;
+  // 고드름: 아랫변 전구 사이사이 (전구 간격의 가운데)
+  const bulbN = Math.round(w / 22);
+  const icicles = Array.from({ length: bulbN }, (_, i) => {
+    const x = bx + (w * (i + 0.5)) / bulbN;
+    const len = 4 + rand(i + 300) * 7;
+    return `M${x - 2} ${by + h}L${x} ${by + h + len}L${x + 2} ${by + h}Z`;
+  }).join("");
+  return (
+    <g>
+      {/* 눈 그늘(살짝 아래로) → 눈 → 반짝이 */}
+      <path d={d} transform="translate(0 1.6)" fill="#b9dcef" />
+      <path d={d} fill={SNOW} />
+      {Array.from({ length: 14 }, (_, i) => (
+        <circle key={i} cx={x0 + rand(i + 400) * (x1 - x0)} cy={by - 4 - rand(i + 450) * 6} r={0.7 + rand(i + 500) * 0.6} fill="#ffffff" />
+      ))}
+      <path d={icicles} fill="#e6f6fd" stroke="#a9ddf1" strokeWidth=".6" strokeLinejoin="round" />
+      {/* 아랫변 모서리에 걸린 눈 뭉치 */}
+      <path d={`M${bx - 3} ${by + h + 1}q4 -6 11 -2q5 -3 8 2z`} fill={SNOW} />
+      <path d={`M${bx + w + 3} ${by + h + 1}q-4 -6 -11 -2q-5 -3 -8 2z`} fill={SNOW} />
+    </g>
+  );
+}
+
 function EventBanner() {
   if (!BANNER) return null;
   const { x, y, w, h } = BANNER_BOX;
@@ -414,6 +469,8 @@ function EventBanner() {
         {/* 가장자리 꼬마전구: 판 둘레 전선 + 바깥쪽으로 매달린 형형색색 전구.
             세 개마다 하나씩 불이 들어오고, 그 자리가 시계 방향으로 돌아감 (bulb-chase, globals.css) */}
         <rect x={bx - 2} y={by - 2} width={w + 4} height={h + 4} rx="4" fill="none" stroke="#1d2b38" strokeWidth="1.4" />
+        {/* 눈: 판 윗면에 소복이 쌓인 눈(아래로 흘러내린 자국) + 아랫변 고드름 — 남극 풍경과 어울리게 */}
+        <BannerSnow bx={bx} by={by} w={w} h={h} />
         {bannerBulbs(bx, by, w, h).map((b, i) => (
           <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.r}) scale(1.25)`}>
             <rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#44566a" />
