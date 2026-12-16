@@ -307,19 +307,27 @@ export const MapFloor = memo(function MapFloor({ xmas = false }: { xmas?: boolea
 });
 
 /**
- * 행사 현수막: 집중 개인석 맨 아래 줄 책상 앞 빈 바닥에 얼음 기둥 두 개로 세운 가로 현수막.
- * 이미지(테두리를 잘라낸 글씨 부분, 약 6:1)는 가운데에 원래 비율대로 두고, 양옆은 같은 배경 · 금색 테두리로 늘림.
- * 소품처럼 바닥(y) 기준으로 깊이 정렬 → 뒤쪽 트리는 현수막 뒤로, 앞을 지나는 펭귄은 앞으로 보임.
+ * 행사 현수막: 집중 개인석 맨 아래 줄 책상 앞 바닥에 얼음 기둥 두 개로 세운 가로 현수막 (600 × 120, 원본과 같은 5:1).
+ * 원본 이미지에서 로고 · 글씨를 따로 잘라(색 프로필 없음) 판 위에 다시 배치 — 로고는 글씨 대비 원본보다 약 1.7배 크게.
+ * 소품처럼 바닥(y) 기준으로 깊이 정렬 → 뒤쪽 트리 · 책상 아랫단은 현수막 뒤로, 앞을 지나는 펭귄은 앞으로 보임.
  * 행사가 끝나면 BANNER 를 null 로 바꾸면 기둥까지 함께 사라짐
  */
-const BANNER: { src: string; alt: string; ratio: number } | null = {
-  src: "/decor/century21-brunch-banner.png",
+const BANNER: {
+  alt: string;
+  /** 왼쪽 로고 · 오른쪽 글씨 이미지와 그 픽셀 크기 */
+  logo: { src: string; w: number; h: number };
+  text: { src: string; w: number; h: number };
+} | null = {
   alt: "센추리21 브런치데이, 어서오세요!",
-  ratio: 3460 / 580,
+  logo: { src: "/decor/century21-logo.png", w: 1260, h: 155 },
+  text: { src: "/decor/century21-text.png", w: 1200, h: 415 },
 };
-/** 현수막 판 위치 (캠프 좌표). 바닥 기준점 BANNER_GROUND 는 기둥이 눈에 꽂힌 곳 */
-const BANNER_BOX = { x: 170, y: 726, w: 600, h: 60 } as const;
-const BANNER_GROUND = 797;
+/** 현수막 판 위치 (캠프 좌표). 아래 끝을 얼음판 그림 끝(y 823)에 맞춰 맨 아래 줄 책상은 윗면 · 자리가 보이게. BANNER_GROUND 는 기둥이 눈에 꽂힌 곳 */
+const BANNER_BOX = { x: 170, y: 704, w: 600, h: 120 } as const;
+const BANNER_GROUND = 824;
+/** 원본 이미지 1px → 현수막 px: 글씨 · 로고 (로고가 글씨보다 1.67배) */
+const BANNER_TEXT_SCALE = 0.15;
+const BANNER_LOGO_SCALE = 0.25;
 const BANNER_BG = "#282828";
 const BANNER_GOLD = "#bfb08a";
 
@@ -339,17 +347,24 @@ function EventBanner() {
   if (!BANNER) return null;
   const { x, y, w, h } = BANNER_BOX;
   const pad = 8; // 기둥이 판 밖으로 나오는 만큼
-  const top = y - 14;
+  const top = y - 16;
   const left = x - pad;
   const W = w + pad * 2;
   const H = BANNER_GROUND - top + 4;
-  const imgH = h * (580 / 720);
-  const imgW = imgH * BANNER.ratio;
   // 아래 SVG 는 (left, top) 기준 좌표
   const bx = pad;
   const by = y - top;
   const poles = [pad - 4, pad + w + 4];
   const ground = BANNER_GROUND - top;
+  // 로고 | 구분선 | 글씨 를 판 가운데에 나란히
+  const logoW = BANNER.logo.w * BANNER_LOGO_SCALE;
+  const logoH = BANNER.logo.h * BANNER_LOGO_SCALE;
+  const textW = BANNER.text.w * BANNER_TEXT_SCALE;
+  const textH = BANNER.text.h * BANNER_TEXT_SCALE;
+  const gap = 20;
+  const startX = bx + (w - (logoW + gap * 2 + textW)) / 2;
+  const midY = by + h / 2;
+  const lineX = startX + logoW + gap;
   return (
     <div
       className="pointer-events-none absolute"
@@ -361,42 +376,46 @@ function EventBanner() {
         {/* 기둥: 눈에 꽂힌 얼음 막대 + 꼭대기 눈뭉치 */}
         {poles.map((px) => (
           <g key={px}>
-            <ellipse cx={px} cy={ground} rx="11" ry="3.5" fill="#7cc4e4" opacity=".4" />
-            <rect x={px - 3.5} y={6} width="7" height={ground - 6} rx="3.5" fill="#8fd1ec" />
-            <rect x={px - 1.2} y={8} width="2.4" height={ground - 10} rx="1.2" fill="#e6f6fd" opacity=".8" />
-            <circle cx={px} cy={6} r="6" fill={SNOW} stroke="#a9ddf1" strokeWidth="1.5" />
+            <ellipse cx={px} cy={ground} rx="12" ry="4" fill="#7cc4e4" opacity=".4" />
+            <rect x={px - 4} y={6} width="8" height={ground - 6} rx="4" fill="#8fd1ec" />
+            <rect x={px - 1.4} y={8} width="2.8" height={ground - 10} rx="1.4" fill="#e6f6fd" opacity=".8" />
+            <circle cx={px} cy={6} r="7" fill={SNOW} stroke="#a9ddf1" strokeWidth="1.5" />
           </g>
         ))}
         {/* 끈 */}
         <path
-          d={`M${poles[0]} ${by + 4}L${bx + 3} ${by + 4}M${poles[0]} ${by + h - 5}L${bx + 3} ${by + h - 5}M${poles[1]} ${by + 4}L${bx + w - 3} ${by + 4}M${poles[1]} ${by + h - 5}L${bx + w - 3} ${by + h - 5}`}
+          d={[by + 6, by + h / 2, by + h - 8]
+            .map((sy) => `M${poles[0]} ${sy}L${bx + 3} ${sy}M${poles[1]} ${sy}L${bx + w - 3} ${sy}`)
+            .join("")}
           stroke="#44566a"
-          strokeWidth="1.4"
+          strokeWidth="1.6"
         />
-        {/* 가독성: 판 전체(배경 · 테두리 · 이미지)를 함께 채도 ↑ · 대비 ↑ → 금색 글씨는 더 선명하게, 흰 글씨는 더 밝게, 배경은 더 어둡게 */}
+        {/* 가독성: 판 전체(배경 · 테두리 · 이미지)를 함께 채도 ↑↑ · 대비 ↑ → 금색은 선명한 금빛, 흰 글씨는 새하얗게, 배경은 거의 검정 */}
         <defs>
           <filter id="event-banner-pop" colorInterpolationFilters="sRGB">
-            <feColorMatrix type="saturate" values="1.9" />
+            <feColorMatrix type="saturate" values="2.6" />
             <feComponentTransfer>
-              <feFuncR type="linear" slope="1.25" intercept="-0.1" />
-              <feFuncG type="linear" slope="1.25" intercept="-0.1" />
-              <feFuncB type="linear" slope="1.25" intercept="-0.1" />
+              <feFuncR type="linear" slope="1.35" intercept="-0.175" />
+              <feFuncG type="linear" slope="1.35" intercept="-0.175" />
+              <feFuncB type="linear" slope="1.35" intercept="-0.175" />
             </feComponentTransfer>
           </filter>
         </defs>
-        {/* 그림자 + 판 + 금색 이중 테두리 (원본 이미지와 같은 비율) */}
-        <rect x={bx + 3} y={by + 4} width={w} height={h} rx="2" fill="#163a57" opacity=".25" />
+        {/* 그림자 + 판 + 금색 이중 테두리 */}
+        <rect x={bx + 4} y={by + 5} width={w} height={h} rx="3" fill="#163a57" opacity=".25" />
         <g filter="url(#event-banner-pop)">
-          <rect x={bx} y={by} width={w} height={h} rx="2" fill={BANNER_BG} />
-          <rect x={bx + 3} y={by + 3} width={w - 6} height={h - 6} fill="none" stroke={BANNER_GOLD} strokeWidth="1.2" />
-          <rect x={bx + 4.6} y={by + 4.6} width={w - 9.2} height={h - 9.2} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".5" />
-          <image href={BANNER.src} x={bx + (w - imgW) / 2} y={by + (h - imgH) / 2} width={imgW} height={imgH} />
+          <rect x={bx} y={by} width={w} height={h} rx="3" fill={BANNER_BG} />
+          <rect x={bx + 5} y={by + 5} width={w - 10} height={h - 10} fill="none" stroke={BANNER_GOLD} strokeWidth="2" />
+          <rect x={bx + 8.5} y={by + 8.5} width={w - 17} height={h - 17} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".8" />
+          <image href={BANNER.logo.src} x={startX} y={midY - logoH / 2} width={logoW} height={logoH} />
+          <rect x={lineX} y={midY - h * 0.26} width="1.6" height={h * 0.52} fill={BANNER_GOLD} />
+          <image href={BANNER.text.src} x={lineX + gap} y={midY - textH / 2} width={textW} height={textH} />
         </g>
         {/* 가장자리 꼬마전구: 판 둘레 전선 + 바깥쪽으로 매달린 형형색색 전구.
             세 개마다 하나씩 불이 들어오고, 그 자리가 시계 방향으로 돌아감 (bulb-chase, globals.css) */}
-        <rect x={bx - 2} y={by - 2} width={w + 4} height={h + 4} rx="3" fill="none" stroke="#1d2b38" strokeWidth="1.2" />
+        <rect x={bx - 2} y={by - 2} width={w + 4} height={h + 4} rx="4" fill="none" stroke="#1d2b38" strokeWidth="1.4" />
         {bannerBulbs(bx, by, w, h).map((b, i) => (
-          <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.r})`}>
+          <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.r}) scale(1.25)`}>
             <rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#44566a" />
             <g className="bulb-chase" style={{ animationDelay: `${(i % 3) * BULB_STEP - BULB_STEP * 3}s` }}>
               <circle cy="6" r="7" fill={b.c} opacity=".4" />
