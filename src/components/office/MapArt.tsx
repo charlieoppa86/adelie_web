@@ -323,6 +323,16 @@ const BANNER_GROUND = 797;
 const BANNER_BG = "#282828";
 const BANNER_GOLD = "#bfb08a";
 
+const BULB_COLORS = ["#ff4d5e", "#ffd23f", "#3ddc84", "#3fa9ff", "#ff7ad9", "#ff9f1c"];
+/** 현수막 둘레 전구 자리: 위 · 아래 가장자리에 약 22px 간격 (양옆 · 모서리는 기둥과 겹쳐서 뺌). r 은 전구가 바깥을 향하도록 돌리는 각도 */
+function bannerBulbs(bx: number, by: number, w: number, h: number) {
+  const out: { x: number; y: number; r: number; c: string }[] = [];
+  const n = Math.round(w / 22);
+  for (let i = 1; i < n; i++) out.push({ x: bx + (w * i) / n, y: by - 2, r: 180, c: "" });
+  for (let i = n - 1; i > 0; i--) out.push({ x: bx + (w * i) / n, y: by + h + 2, r: 0, c: "" });
+  return out.map((b, i) => ({ ...b, c: BULB_COLORS[i % BULB_COLORS.length] }));
+}
+
 function EventBanner() {
   if (!BANNER) return null;
   const { x, y, w, h } = BANNER_BOX;
@@ -367,14 +377,16 @@ function EventBanner() {
         <rect x={bx + 3} y={by + 3} width={w - 6} height={h - 6} fill="none" stroke={BANNER_GOLD} strokeWidth="1.2" />
         <rect x={bx + 4.6} y={by + 4.6} width={w - 9.2} height={h - 9.2} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".5" />
         <image href={BANNER.src} x={bx + (w - imgW) / 2} y={by + (h - imgH) / 2} width={imgW} height={imgH} />
-        {/* 위쪽에 살짝 쌓인 눈 */}
-        <path
-          d={`M${bx + 6} ${by + 1}Q${bx + w / 2} ${by - 5} ${bx + w - 6} ${by + 1}`}
-          stroke={SNOW}
-          strokeWidth="3.5"
-          strokeLinecap="round"
-          fill="none"
-        />
+        {/* 가장자리 꼬마전구: 판 둘레 전선 + 바깥쪽으로 매달린 형형색색 전구 (번갈아 깜빡임) */}
+        <rect x={bx - 2} y={by - 2} width={w + 4} height={h + 4} rx="3" fill="none" stroke="#1d2b38" strokeWidth="1.2" />
+        {bannerBulbs(bx, by, w, h).map((b, i) => (
+          <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.r})`}>
+            <rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#44566a" />
+            <circle cy="6" r="6" fill={b.c} opacity=".28" className="twinkle" style={{ animationDelay: `${(i % 7) * 0.33}s` }} />
+            <ellipse cy="5.6" rx="2.7" ry="3.6" fill={b.c} className="twinkle" style={{ animationDelay: `${(i % 7) * 0.33}s` }} />
+            <ellipse cx="-.9" cy="4.4" rx=".8" ry="1.2" fill="#fff" opacity=".7" />
+          </g>
+        ))}
       </svg>
     </div>
   );
