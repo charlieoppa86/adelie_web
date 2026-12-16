@@ -295,7 +295,6 @@ export const MapFloor = memo(function MapFloor({ xmas = false }: { xmas?: boolea
         <path d="M914 800V784Q914 770 938 770Q962 770 962 784V800Z" fill="#163a57" />
         <path d="M921 800V786Q921 776 938 776Q955 776 955 786V800Z" fill="#ffcf7a" opacity=".55" />
       </g>
-      <EntranceBanner />
       {/* 입구 문패: 얼음판 앞면에 새김 (펭귄 이름표와 겹치지 않게 바닥 아래) */}
       <text x="938" y={fy(984)} textAnchor="middle" fontSize="11" fontWeight="800" fill="#eaf8fe" letterSpacing="1">
         {xmas ? "🎄 입구 · MERRY CHRISTMAS" : "🐧 입구 · WELCOME"}
@@ -308,44 +307,76 @@ export const MapFloor = memo(function MapFloor({ xmas = false }: { xmas?: boolea
 });
 
 /**
- * 입구 현수막: 이글루 양옆에 얼음 기둥 두 개를 세우고, 돔 위에 현수막(5:1 이미지)을 끈으로 매닮.
- * 행사가 끝나면 아래 BANNER 를 null 로 바꾸면 기둥까지 함께 사라짐
+ * 행사 현수막: 집중 개인석 맨 아래 줄 책상 앞 빈 바닥에 얼음 기둥 두 개로 세운 가로 현수막.
+ * 이미지(테두리를 잘라낸 글씨 부분, 약 6:1)는 가운데에 원래 비율대로 두고, 양옆은 같은 배경 · 금색 테두리로 늘림.
+ * 소품처럼 바닥(y) 기준으로 깊이 정렬 → 뒤쪽 트리는 현수막 뒤로, 앞을 지나는 펭귄은 앞으로 보임.
+ * 행사가 끝나면 BANNER 를 null 로 바꾸면 기둥까지 함께 사라짐
  */
-const BANNER: { src: string; alt: string } | null = {
+const BANNER: { src: string; alt: string; ratio: number } | null = {
   src: "/decor/century21-brunch-banner.png",
   alt: "센추리21 브런치데이, 어서오세요!",
+  ratio: 3460 / 580,
 };
+/** 현수막 판 위치 (캠프 좌표). 바닥 기준점 BANNER_GROUND 는 기둥이 눈에 꽂힌 곳 */
+const BANNER_BOX = { x: 170, y: 726, w: 600, h: 60 } as const;
+const BANNER_GROUND = 797;
+const BANNER_BG = "#282828";
+const BANNER_GOLD = "#bfb08a";
 
-function EntranceBanner() {
+function EventBanner() {
   if (!BANNER) return null;
-  // 현수막 200 × 40 (이미지 비율 5:1), 돔 꼭대기(752) 위로 띄움
-  const [x, y, w, h] = [838, 698, 200, 40];
-  const poles = [x - 6, x + w + 6];
+  const { x, y, w, h } = BANNER_BOX;
+  const pad = 8; // 기둥이 판 밖으로 나오는 만큼
+  const top = y - 14;
+  const left = x - pad;
+  const W = w + pad * 2;
+  const H = BANNER_GROUND - top + 4;
+  const imgH = h * (580 / 720);
+  const imgW = imgH * BANNER.ratio;
+  // 아래 SVG 는 (left, top) 기준 좌표
+  const bx = pad;
+  const by = y - top;
+  const poles = [pad - 4, pad + w + 4];
+  const ground = BANNER_GROUND - top;
   return (
-    <g>
-      {/* 기둥: 눈에 꽂힌 얼음 막대 + 꼭대기 눈뭉치 */}
-      {poles.map((px) => (
-        <g key={px}>
-          <ellipse cx={px} cy="801" rx="9" ry="3" fill="#9fdcf5" opacity=".45" />
-          <rect x={px - 3} y={y - 8} width="6" height={801 - y + 8} rx="3" fill="#8fd1ec" />
-          <rect x={px - 1} y={y - 6} width="2" height={801 - y + 4} rx="1" fill="#e6f6fd" opacity=".8" />
-          <circle cx={px} cy={y - 9} r="5" fill={SNOW} stroke="#a9ddf1" strokeWidth="1.5" />
-        </g>
-      ))}
-      {/* 끈 */}
-      <path
-        d={`M${poles[0]} ${y + 2}L${x + 3} ${y + 3}M${poles[0]} ${y + h - 4}L${x + 3} ${y + h - 3}M${poles[1]} ${y + 2}L${x + w - 3} ${y + 3}M${poles[1]} ${y + h - 4}L${x + w - 3} ${y + h - 3}`}
-        stroke="#44566a"
-        strokeWidth="1.2"
-      />
-      {/* 그림자 + 현수막 */}
-      <rect x={x + 2} y={y + 3} width={w} height={h} rx="2" fill="#163a57" opacity=".25" />
-      <image href={BANNER.src} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid slice">
-        <title>{BANNER.alt}</title>
-      </image>
-      {/* 위쪽에 살짝 쌓인 눈 */}
-      <path d={`M${x + 4} ${y + 1}Q${x + w / 2} ${y - 4} ${x + w - 4} ${y + 1}`} stroke={SNOW} strokeWidth="3" strokeLinecap="round" fill="none" />
-    </g>
+    <div
+      className="pointer-events-none absolute"
+      style={{ left, top, width: W, height: H, zIndex: BANNER_GROUND }}
+      role="img"
+      aria-label={BANNER.alt}
+    >
+      <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} overflow="visible" aria-hidden="true">
+        {/* 기둥: 눈에 꽂힌 얼음 막대 + 꼭대기 눈뭉치 */}
+        {poles.map((px) => (
+          <g key={px}>
+            <ellipse cx={px} cy={ground} rx="11" ry="3.5" fill="#7cc4e4" opacity=".4" />
+            <rect x={px - 3.5} y={6} width="7" height={ground - 6} rx="3.5" fill="#8fd1ec" />
+            <rect x={px - 1.2} y={8} width="2.4" height={ground - 10} rx="1.2" fill="#e6f6fd" opacity=".8" />
+            <circle cx={px} cy={6} r="6" fill={SNOW} stroke="#a9ddf1" strokeWidth="1.5" />
+          </g>
+        ))}
+        {/* 끈 */}
+        <path
+          d={`M${poles[0]} ${by + 4}L${bx + 3} ${by + 4}M${poles[0]} ${by + h - 5}L${bx + 3} ${by + h - 5}M${poles[1]} ${by + 4}L${bx + w - 3} ${by + 4}M${poles[1]} ${by + h - 5}L${bx + w - 3} ${by + h - 5}`}
+          stroke="#44566a"
+          strokeWidth="1.4"
+        />
+        {/* 그림자 + 판 + 금색 이중 테두리 (원본 이미지와 같은 비율) */}
+        <rect x={bx + 3} y={by + 4} width={w} height={h} rx="2" fill="#163a57" opacity=".25" />
+        <rect x={bx} y={by} width={w} height={h} rx="2" fill={BANNER_BG} />
+        <rect x={bx + 3} y={by + 3} width={w - 6} height={h - 6} fill="none" stroke={BANNER_GOLD} strokeWidth="1.2" />
+        <rect x={bx + 4.6} y={by + 4.6} width={w - 9.2} height={h - 9.2} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".5" />
+        <image href={BANNER.src} x={bx + (w - imgW) / 2} y={by + (h - imgH) / 2} width={imgW} height={imgH} />
+        {/* 위쪽에 살짝 쌓인 눈 */}
+        <path
+          d={`M${bx + 6} ${by + 1}Q${bx + w / 2} ${by - 5} ${bx + w - 6} ${by + 1}`}
+          stroke={SNOW}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          fill="none"
+        />
+      </svg>
+    </div>
   );
 }
 
@@ -552,6 +583,7 @@ export const MapProps = memo(function MapProps({ xmas = false }: { xmas?: boolea
         );
       })}
       {xmas && <XmasProps />}
+      <EventBanner />
     </>
   );
 });
