@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * 📚 자료실 — 왼쪽 자료 목록 + 오른쪽 문서 (노션처럼 열면 바로 고칠 수 있음)
- * 강사 · 관리자(똑같음): 만들기 · 공유된 자료 고치기 · 지우기 · 공유 범위(🔒 나만 보기 / 👩‍🏫 선생과 공유 / 🌏 모두에게 공유)
+ * 📚 자료실 — 왼쪽 자료 목록 + 오른쪽 문서 (노션처럼 열면 바로 고칠 수 있음) 또는 📕 PDF 보기
+ * 강사 · 관리자(똑같음): 만들기 · PDF 올리기 · 공유된 자료 고치기 · 지우기 · 공유 범위(🔒 나만 보기 / 👩‍🏫 선생과 공유 / 🌏 모두에게 공유)
  * 🔒 나만 보기는 작성자만 보고 고침
  * 학생: 모두에게 공유된 자료 읽기만
  */
@@ -14,10 +14,13 @@ import { watchAccount } from "@/lib/account";
 import {
   canEdit,
   createLibraryDoc,
+  createPdfDoc,
   deleteLibraryDoc,
+  formatBytes,
   isStaff,
   ensureRoleSynced,
   type RoleSync,
+  replacePdf,
   saveLibraryBody,
   updateLibraryMeta,
   uploadLibraryImage,
@@ -90,6 +93,24 @@ export function Library() {
     return ORDER.map((v) => ({ key: v, docs: docs.filter((d) => d.visibility === v) })).filter((g) => g.docs.length || g.key === "private");
   }, [docs, me, staff]);
 
+  // 📕 PDF 올리기: 고른 파일로 자료를 만들고(나만 보기) 바로 엶. progress = 올리는 중이면 0 ~ 1
+  const pdfInput = useRef<HTMLInputElement>(null);
+  const [pdfProgress, setPdfProgress] = useState<number | null>(null);
+  const uploadPdf = async (file: File) => {
+    if (!me) return;
+    setPdfProgress(0);
+    try {
+      const id = await createPdfDoc(me, file, setPdfProgress);
+      open(id);
+      setToast("📕 PDF를 올렸어요 — 🔒 나만 보기로 시작해요");
+    } catch (e) {
+      console.error(e);
+      setToast(e instanceof Error && /PDF|MB/.test(e.message) ? e.message : synced ? "PDF를 올리지 못했어요" : "역할이 아직 반영되지 않아 올릴 수 없어요 (아래 안내 참고)");
+    } finally {
+      setPdfProgress(null);
+    }
+  };
+
   const create = async () => {
     if (!me) return;
     try {
@@ -134,14 +155,34 @@ export function Library() {
         {/* ---------- 자료 목록 ---------- */}
         <nav aria-label="자료 목록" className="flex w-72 shrink-0 flex-col border-r border-white/10 bg-ink-900/60">
           {staff && (
-            <div className="p-3">
+            <div className="flex gap-2 p-3">
               <button
                 type="button"
                 onClick={create}
-                className="w-full rounded-lg bg-brand-500 py-2 text-sm font-bold text-white shadow-brand hover:bg-brand-600"
+                className="flex-1 rounded-lg bg-brand-500 py-2 text-sm font-bold text-white shadow-brand hover:bg-brand-600"
               >
                 + 새 자료
               </button>
+              <button
+                type="button"
+                onClick={() => pdfInput.current?.click()}
+                disabled={pdfProgress !== null}
+                title="PDF 파일을 올려 자료로 만들어요 (50MB 미만)"
+                className="flex-1 rounded-lg border border-white/15 py-2 text-sm font-bold text-ink-100 enabled:hover:bg-white/5 disabled:opacity-70"
+              >
+                {pdfProgress === null ? "📕 PDF 올리기" : `올리는 중 ${Math.round(pdfProgress * 100)}%`}
+              </button>
+              <input
+                ref={pdfInput}
+                type="file"
+                accept="application/pdf,.pdf"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = "";
+                  if (f) void uploadPdf(f);
+                }}
+              />
             </div>
           )}
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
@@ -172,6 +213,7 @@ export function Library() {
                           >
                             <span aria-hidden="true">{d.icon}</span>
                             <span className={`min-w-0 flex-1 truncate ${d.title ? "" : "text-ink-500"}`}>{d.title || "제목 없음"}</span>
+                            {d.kind === "pdf" && <span className="shrink-0 rounded bg-coral-500/20 px-1 text-[9px] font-bold text-coral-200">PDF</span>}
                             {staff && d.ownerId !== me.uid && <span className="shrink-0 text-[10px] text-ink-500">{d.ownerName}</span>}
                           </button>
                         </li>
@@ -206,8 +248,8 @@ export function Library() {
               title="📚 자료실"
               body={
                 staff
-                  ? "왼쪽에서 자료를 고르거나 '+ 새 자료'로 만들어 보세요. 새 자료는 🔒 나만 보기로 시작하고, 준비되면 👩‍🏫 선생과 공유나 🌏 모두에게 공유로 바꿀 수 있어요."
-                  : "선생 아델리가 모두에게 공유한 수업 자료를 볼 수 있어요."
+                  ? "왼쪽에서 자료를 고르거나 '+ 새 자료'로 만들거나 '📕 PDF 올리기'로 PDF를 올려 보세요. 새 자료와 PDF는 🔒 나만 보기로 시작하고, 준비되면 👩‍🏫 선생과 공유나 🌏 모두에게 공유로 바꿀 수 있어요."
+                  : "선생 아델리가 모두에게 공유한 수업 자료와 PDF를 볼 수 있어요."
               }
             />
           )}
@@ -247,25 +289,26 @@ function DocView({ me, doc, onDeleted, onToast }: { me: Me; doc: LibraryDoc; onD
   const lastLocal = useRef<string | null>(null);
 
   // 본문: 처음 한 번 + 다른 사람이 고치면 (내가 고치는 중이 아닐 때만) 갈아끼움
-  useEffect(
-    () =>
-      watchBody(
-        doc.id,
-        (json, fromMe) => {
-          if (json === null || fromMe) return;
-          setBody((prev) => {
-            if (!prev) return { json, version: 0 };
-            if (json === lastLocal.current || pending.current.json !== undefined) return prev;
-            return { json, version: prev.version + 1 };
-          });
-        },
-        (e) => {
-          console.error("[library] 본문", e);
-          onToast("본문을 불러오지 못했어요");
-        },
-      ),
-    [doc.id, onToast],
-  );
+  // 📕 PDF 자료는 본문이 없음
+  const isPdf = doc.kind === "pdf";
+  useEffect(() => {
+    if (isPdf) return;
+    return watchBody(
+      doc.id,
+      (json, fromMe) => {
+        if (json === null || fromMe) return;
+        setBody((prev) => {
+          if (!prev) return { json, version: 0 };
+          if (json === lastLocal.current || pending.current.json !== undefined) return prev;
+          return { json, version: prev.version + 1 };
+        });
+      },
+      (e) => {
+        console.error("[library] 본문", e);
+        onToast("본문을 불러오지 못했어요");
+      },
+    );
+  }, [doc.id, isPdf, onToast]);
 
   // 다른 사람이 제목을 바꾸면 따라감 (내가 쓰는 중이 아닐 때)
   useEffect(() => {
@@ -434,7 +477,9 @@ function DocView({ me, doc, onDeleted, onToast }: { me: Me; doc: LibraryDoc; onD
         )}
 
         <div className="mt-6">
-          {body ? (
+          {isPdf ? (
+            <PdfPanel me={me} doc={doc} editable={editable} onToast={onToast} />
+          ) : body ? (
             <DocEditor
               initial={body.json}
               version={body.version}
@@ -449,6 +494,82 @@ function DocView({ me, doc, onDeleted, onToast }: { me: Me; doc: LibraryDoc; onD
         </div>
       </div>
     </article>
+  );
+}
+
+/* ---------- 📕 PDF 자료 ---------- */
+
+function PdfPanel({ me, doc, editable, onToast }: { me: Me; doc: LibraryDoc; editable: boolean; onToast: (m: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [progress, setProgress] = useState<number | null>(null);
+  const file = doc.file;
+
+  const replace = async (f: File) => {
+    setProgress(0);
+    try {
+      await replacePdf(me, doc, f, setProgress);
+      onToast("📕 PDF 파일을 바꿨어요");
+    } catch (e) {
+      console.error(e);
+      onToast(e instanceof Error && /PDF|MB/.test(e.message) ? e.message : "PDF 파일을 바꾸지 못했어요");
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  return (
+    <section aria-label="PDF 파일">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm">
+        <span aria-hidden="true" className="text-2xl">
+          📕
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-bold text-white">{file?.name ?? "파일을 올리는 중이에요…"}</span>
+          {file && <span className="block text-xs text-ink-400">PDF · {formatBytes(file.size)}</span>}
+        </span>
+        {file && (
+          <a
+            href={file.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-full bg-brand-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-600"
+          >
+            새 탭에서 열기 ↗
+          </a>
+        )}
+        {editable && (
+          <>
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              disabled={progress !== null}
+              className="rounded-full border border-white/15 px-3 py-1.5 text-xs font-bold text-ink-100 enabled:hover:bg-white/5 disabled:opacity-70"
+            >
+              {progress === null ? (file ? "파일 바꾸기" : "파일 올리기") : `올리는 중 ${Math.round(progress * 100)}%`}
+            </button>
+            <input
+              ref={input}
+              type="file"
+              accept="application/pdf,.pdf"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void replace(f);
+              }}
+            />
+          </>
+        )}
+      </div>
+      {file ? (
+        // 브라우저 내장 PDF 보기 (확대 · 페이지 이동 · 내려받기 · 인쇄는 보기 도구 막대에서)
+        <iframe key={file.url} src={file.url} title={`${doc.title || file.name} (PDF)`} className="mt-4 h-[80vh] w-full rounded-xl border border-white/10 bg-white" />
+      ) : (
+        <p className="mt-4 text-sm text-ink-400">
+          {editable ? "올리기가 끝나지 않았어요. '파일 올리기'로 다시 올려 주세요." : "아직 파일이 없어요."}
+        </p>
+      )}
+    </section>
   );
 }
 

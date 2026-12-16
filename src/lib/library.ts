@@ -1,9 +1,10 @@
 /**
- * 📚 자료실 — Firestore library/{docId} (목록 정보) + library/{docId}/body/main (본문) + Storage library/{docId}/ (이미지)
+ * 📚 자료실 — Firestore library/{docId} (목록 정보) + library/{docId}/body/main (본문) + Storage library/{docId}/ (이미지 · PDF)
+ * 자료는 두 가지: 📝 문서(노션처럼 쓰는 본문, kind 없음) · 📕 PDF(kind: "pdf", 파일 하나 — 본문 없음)
  * 권한은 firebase/firestore.rules · storage.rules 가 지킴. 여기서는 화면에 맞게 읽고 쓰기만.
  *
  * 공유 범위: private(🔒 나만 보기) → teachers(👩‍🏫 선생과 공유) → all(🌏 모두에게 공유)
- * 강사 · 관리자(똑같음): 만들기, 공유된 자료 수정 · 삭제 / 나만 보기: 작성자만 / 학생: 모두에게 공유된 자료 읽기만
+ * 강사 · 관리자(똑같음): 만들기 · PDF 올리기, 공유된 자료 수정 · 삭제 / 나만 보기: 작성자만 / 학생: 모두에게 공유된 자료 읽기만
  */
 import {
   collection,
@@ -18,7 +19,7 @@ import {
   type DocumentData,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
-import { deleteObject, getDownloadURL, listAll, ref as storageRef, uploadBytes } from "firebase/storage";
+import { deleteObject, getDownloadURL, listAll, ref as storageRef, uploadBytes, uploadBytesResumable } from "firebase/storage";
 import { httpsCallable } from "firebase/functions";
 import { cloudFunctions, fileStorage, firestore } from "@/lib/firebase";
 import type { Role } from "@/shared/protocol";
@@ -31,11 +32,24 @@ export const VISIBILITY: Record<Visibility, { icon: string; label: string; desc:
   all: { icon: "🌏", label: "모두에게 공유", desc: "학생 아델리도 읽을 수 있어요 (고치기는 선생 · 관리자)" },
 };
 
+export type LibraryKind = "doc" | "pdf";
+
+/** PDF 자료의 파일 (Storage library/{docId}/…pdf). url 은 다운로드 주소 — 자료를 읽을 수 있는 사람만 Firestore 에서 받음 */
+export interface LibraryFile {
+  name: string;
+  size: number;
+  path: string;
+  url: string;
+}
+
 export interface LibraryDoc {
   id: string;
+  kind: LibraryKind;
   title: string;
   icon: string;
   visibility: Visibility;
+  /** PDF 자료: 올리기가 끝나야 생김 (null = 아직 올리는 중이거나 실패) */
+  file: LibraryFile | null;
   ownerId: string;
   ownerName: string;
   createdAt: number;
@@ -60,8 +74,11 @@ const ms = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : Date.now());
 
 function toDoc(s: QueryDocumentSnapshot<DocumentData>): LibraryDoc {
   const d = s.data({ serverTimestamps: "estimate" });
+  const f = d.file as Partial<LibraryFile> | undefined;
   return {
     id: s.id,
+    kind: d.kind === "pdf" ? "pdf" : "doc",
+    file: f && typeof f.url === "string" ? { name: String(f.name ?? ""), size: Number(f.size ?? 0), path: String(f.path ?? ""), url: f.url } : null,
     title: String(d.title ?? ""),
     icon: String(d.icon ?? "📄"),
     visibility: d.visibility as Visibility,
@@ -160,7 +177,7 @@ export async function saveLibraryBody(me: Me, id: string, json: string) {
   await b.commit();
 }
 
-/** 자료 삭제 — 본문 · 목록 정보를 지우고 이미지 폴더도 비움 */
+/** 자료 삭제 — 본문 · 목록 정보를 지우고 이미지 · PDF 폴더도 비움 (PDF 자료는 본문이 없지만 함께 지워도 됨) */
 export async function deleteLibraryDoc(id: string) {
   const db = firestore();
   // 이미지는 자료가 남아 있어야 규칙(작성자 확인)을 통과하므로 먼저 지움
@@ -177,6 +194,82 @@ export async function deleteLibraryDoc(id: string) {
 }
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/** PDF 는 50MB 미만 (Storage 규칙과 같음) */
+export const MAX_PDF_BYTES = 50 * 1024 * 1024;
+
+export const isPdfFile = (file: File) => file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+
+/** 파일 크기를 사람이 읽기 좋게 (예: 3.2MB) */
+export function formatBytes(n: number) {
+  if (n < 1024) return `${n}B`;
+  if (n < 1024 * 1024) return `${Math.round(n / 1024)}KB`;
+  return `${(n / 1024 / 1024).toFixed(1)}MB`;
+}
+
+function checkPdf(file: File) {
+  if (!isPdfFile(file)) throw new Error("PDF 파일만 올릴 수 있어요");
+  if (file.size >= MAX_PDF_BYTES) throw new Error("50MB보다 작은 PDF만 올릴 수 있어요");
+}
+
+/** PDF 를 Storage 에 올리고 파일 정보를 돌려줌. 브라우저 PDF 보기에서 내려받을 때 원래 파일 이름이 되도록 inline + 파일 이름 */
+async function uploadPdf(id: string, file: File, onProgress?: (ratio: number) => void): Promise<LibraryFile> {
+  const path = `library/${id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+  const r = storageRef(fileStorage(), path);
+  const task = uploadBytesResumable(r, file, {
+    contentType: "application/pdf",
+    contentDisposition: `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+  });
+  await new Promise<void>((resolve, reject) =>
+    task.on("state_changed", (s) => onProgress?.(s.totalBytes ? s.bytesTransferred / s.totalBytes : 0), reject, () => resolve()),
+  );
+  return { name: file.name.slice(0, 200), size: file.size, path, url: await getDownloadURL(r) };
+}
+
+/**
+ * 📕 PDF 자료 만들기 (나만 보기로 시작): 목록 정보 → 파일 올리기 → 파일 정보 붙이기.
+ * Storage 규칙이 "있는 PDF 자료의 폴더"에만 올리기를 허락하므로 목록 정보를 먼저 만듦. 올리기가 실패하면 자료를 지움
+ */
+export async function createPdfDoc(me: Me, file: File, onProgress?: (ratio: number) => void): Promise<string> {
+  checkPdf(file);
+  const db = firestore();
+  const ref = doc(collection(db, "library"));
+  const b = writeBatch(db);
+  b.set(ref, {
+    kind: "pdf",
+    title: file.name.replace(/\.pdf$/i, "").slice(0, 200),
+    icon: "📕",
+    visibility: "private",
+    ownerId: me.uid,
+    ownerName: me.name,
+    createdAt: serverTimestamp(),
+    ...stamp(me),
+  });
+  await b.commit();
+  try {
+    const f = await uploadPdf(ref.id, file, onProgress);
+    await setLibraryFile(me, ref.id, f);
+  } catch (e) {
+    await deleteLibraryDoc(ref.id).catch((err) => console.warn("[library] 실패한 PDF 자료 정리 실패", err));
+    throw e;
+  }
+  return ref.id;
+}
+
+async function setLibraryFile(me: Me, id: string, file: LibraryFile) {
+  const b = writeBatch(firestore());
+  b.update(doc(firestore(), "library", id), { file, ...stamp(me) });
+  await b.commit();
+}
+
+/** PDF 파일 바꾸기 — 새 파일을 올려 붙인 뒤 예전 파일을 지움 */
+export async function replacePdf(me: Me, d: Pick<LibraryDoc, "id" | "file">, file: File, onProgress?: (ratio: number) => void) {
+  checkPdf(file);
+  const f = await uploadPdf(d.id, file, onProgress);
+  await setLibraryFile(me, d.id, f);
+  if (d.file?.path && d.file.path !== f.path) {
+    await deleteObject(storageRef(fileStorage(), d.file.path)).catch((e) => console.warn("[library] 예전 PDF 지우기 실패", e));
+  }
+}
 
 /** 이미지 올리고 주소 받기 (10MB 미만, 이미지 파일만 — 규칙과 같음) */
 export async function uploadLibraryImage(id: string, file: File): Promise<string> {

@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestContext } from "@firebase/rules-unit-testing";
 import { collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { deleteObject, ref as sref, uploadBytes } from "firebase/storage";
+import { deleteObject, getMetadata, ref as sref, uploadBytes } from "firebase/storage";
 
 // emulators:exec 가 알려 주는 주소를 씀 (없으면 기본 포트)
 const hostPort = (v: string | undefined, port: number) => {
@@ -185,6 +185,106 @@ await check("낙서장: 메일 인증한 이메일 계정은 올리기", () =>
 await check("낙서장: 학생(Google)은 올리기", () =>
   assertSucceeds(uploadBytes(sref(st(stu), "doodle/main/z.png"), png, { contentType: "image/png" })),
 );
+
+console.log("📕 PDF 자료");
+const pdfBytes = new Uint8Array([37, 80, 68, 70]); // %PDF
+const pdfFile = (id: string, extra: Record<string, unknown> = {}) => ({
+  name: "1회차 슬라이드.pdf",
+  size: 4,
+  path: `library/${id}/1-abc.pdf`,
+  url: `https://firebasestorage.googleapis.com/v0/b/x/o/library%2F${id}%2F1-abc.pdf?alt=media&token=t`,
+  ...extra,
+});
+const createPdf = (c: RulesTestContext, id: string, m: Record<string, unknown>) => setDoc(doc(fs(c), `library/${id}`), m);
+await check("강사가 PDF 자료 만들기 (본문 없이, 나만 보기)", () =>
+  assertSucceeds(createPdf(t1, "p1", meta("teacher1", "강사1", "private", { kind: "pdf", icon: "📕" }))),
+);
+await check("학생은 PDF 자료 못 만듦", () => assertFails(createPdf(stu, "p0", meta("student", "학생", "private", { kind: "pdf" }))));
+await check("모르는 종류(kind) 거부", () => assertFails(createPdf(t1, "p2", meta("teacher1", "강사1", "private", { kind: "video" }))));
+await check("PDF 자료에 본문 만들기 거부", () =>
+  assertFails(create(t1, "p3", meta("teacher1", "강사1", "private", { kind: "pdf" }))),
+);
+await check("문서 자료에 파일 정보 거부", () =>
+  assertFails(create(t1, "p4", meta("teacher1", "강사1", "private", { file: pdfFile("p4") }))),
+);
+await check("작성자가 PDF 올리기", () =>
+  assertSucceeds(uploadBytes(sref(st(t1), "library/p1/1-abc.pdf"), pdfBytes, { contentType: "application/pdf" })),
+);
+await check("다른 강사는 남의 초안 PDF 폴더에 못 올림", () =>
+  assertFails(uploadBytes(sref(st(t2), "library/p1/2-x.pdf"), pdfBytes, { contentType: "application/pdf" })),
+);
+await check("학생은 PDF 못 올림", () =>
+  assertFails(uploadBytes(sref(st(stu), "library/p1/3-x.pdf"), pdfBytes, { contentType: "application/pdf" })),
+);
+await check("문서 자료 폴더엔 PDF 못 올림", () =>
+  assertFails(uploadBytes(sref(st(t1), "library/draft/4-x.pdf"), pdfBytes, { contentType: "application/pdf" })),
+);
+await check("PDF 자료 폴더라도 PDF 가 아닌 파일 거부", () =>
+  assertFails(uploadBytes(sref(st(t1), "library/p1/5-x.zip"), pdfBytes, { contentType: "application/zip" })),
+);
+await check("확장자가 .pdf 가 아니면 거부", () =>
+  assertFails(uploadBytes(sref(st(t1), "library/p1/6-x.bin"), pdfBytes, { contentType: "application/pdf" })),
+);
+await check("50MB 이상 PDF 거부", () =>
+  assertFails(uploadBytes(sref(st(t1), "library/p1/7-big.pdf"), new Uint8Array(50 * 1024 * 1024), { contentType: "application/pdf" })),
+);
+await check("작성자가 파일 정보 붙이기", () =>
+  assertSucceeds(updateDoc(doc(fs(t1), "library/p1"), { file: pdfFile("p1"), ...stamp("teacher1", "강사1") })),
+);
+await check("다른 자료 폴더 경로의 파일 정보 거부", () =>
+  assertFails(updateDoc(doc(fs(t1), "library/p1"), { file: pdfFile("p1", { path: "library/d1/1-abc.pdf" }), ...stamp("teacher1", "강사1") })),
+);
+await check("파일 정보에 모르는 필드 거부", () =>
+  assertFails(updateDoc(doc(fs(t1), "library/p1"), { file: pdfFile("p1", { public: true }), ...stamp("teacher1", "강사1") })),
+);
+await check("50MB 이상 크기의 파일 정보 거부", () =>
+  assertFails(updateDoc(doc(fs(t1), "library/p1"), { file: pdfFile("p1", { size: 50 * 1024 * 1024 }), ...stamp("teacher1", "강사1") })),
+);
+await check("PDF 자료를 문서로 바꾸기 거부", () =>
+  assertFails(updateDoc(doc(fs(t1), "library/p1"), { kind: "doc", ...stamp("teacher1", "강사1") })),
+);
+await check("문서 자료를 PDF 로 바꾸기 거부", () =>
+  assertFails(updateDoc(doc(fs(t1), "library/draft"), { kind: "pdf", ...stamp("teacher1", "강사1") })),
+);
+await check("🔒 나만 보기 PDF: 다른 강사 · 관리자 · 학생은 못 읽음", async () => {
+  await assertFails(getDoc(doc(fs(t2), "library/p1")));
+  await assertFails(getDoc(doc(fs(admin), "library/p1")));
+  await assertFails(getDoc(doc(fs(stu), "library/p1")));
+});
+await check("👩‍🏫 선생과 공유로 바꾸면 다른 강사 · 관리자는 읽고, 학생은 못 읽음", async () => {
+  await assertSucceeds(updateDoc(doc(fs(t1), "library/p1"), { visibility: "teachers", ...stamp("teacher1", "강사1") }));
+  await assertSucceeds(getDoc(doc(fs(t2), "library/p1")));
+  await assertSucceeds(getDoc(doc(fs(admin), "library/p1")));
+  await assertFails(getDoc(doc(fs(stu), "library/p1")));
+});
+await check("공유된 PDF 는 다른 강사가 파일 바꾸기 (올리기 + 정보)", async () => {
+  await assertSucceeds(uploadBytes(sref(st(t2), "library/p1/8-new.pdf"), pdfBytes, { contentType: "application/pdf" }));
+  await assertSucceeds(
+    updateDoc(doc(fs(t2), "library/p1"), { file: pdfFile("p1", { path: "library/p1/8-new.pdf" }), ...stamp("teacher2", "강사2") }),
+  );
+  await assertSucceeds(deleteObject(sref(st(t2), "library/p1/1-abc.pdf")));
+});
+await check("🌏 모두에게 공유로 바꾸면 학생도 읽기 (목록 질의 포함)", async () => {
+  await assertSucceeds(updateDoc(doc(fs(admin), "library/p1"), { visibility: "all", ...stamp("admin", "관리자") }));
+  await assertSucceeds(getDoc(doc(fs(stu), "library/p1")));
+  const q = await assertSucceeds(getDocs(query(collection(fs(stu), "library"), where("visibility", "==", "all"))));
+  if (!q.docs.some((d) => d.id === "p1")) throw new Error("학생 목록에 PDF 가 없음");
+});
+await check("학생은 PDF 자료 못 고침 · 못 지움", async () => {
+  await assertFails(updateDoc(doc(fs(stu), "library/p1"), { title: "x", ...stamp("student", "학생") }));
+  await assertFails(deleteDoc(doc(fs(stu), "library/p1")));
+});
+await check("학생은 Storage 에서 PDF 를 직접 읽지 못함 (자료 정보의 다운로드 주소로만)", () =>
+  assertFails(getMetadata(sref(st(stu), "library/p1/8-new.pdf"))),
+);
+await check("강사는 PDF 파일 읽기 (올린 뒤 다운로드 주소 받기)", () => assertSucceeds(getMetadata(sref(st(t2), "library/p1/8-new.pdf"))));
+await check("작성자가 PDF 자료 지우기 (파일 → 본문(없음) · 자료)", async () => {
+  await assertSucceeds(deleteObject(sref(st(t1), "library/p1/8-new.pdf")));
+  const b = writeBatch(fs(t1));
+  b.delete(doc(fs(t1), "library/p1/body/main"));
+  b.delete(doc(fs(t1), "library/p1"));
+  await assertSucceeds(b.commit());
+});
 
 console.log("삭제");
 await check("작성자가 본문 · 자료 지우기", () => {

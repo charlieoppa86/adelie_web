@@ -8,6 +8,7 @@ rules_version = '2';
 //
 //   roles/{uid}                 역할 사본 — RTDB users/{uid}/role 이 바뀌면 함수(syncRole)가 복사. 본인만 읽기, 쓰기는 서버만
 //   library/{docId}             자료 목록 정보 (제목 · 아이콘 · 공유 범위 · 작성자 · 시각)
+//                               📕 PDF 자료는 kind: 'pdf' + file { name, size, path, url } (Storage library/{docId}/…pdf) — 본문 없음
 //   library/{docId}/body/main   자료 본문 (에디터 JSON 문자열) — 목록을 볼 때 본문은 안 받게 따로 둠
 //
 // 공유 범위(visibility)
@@ -44,8 +45,21 @@ service cloud.firestore {
       return isStaff() && (d.ownerId == request.auth.uid || d.visibility != 'private');
     }
 
-    function validMeta(d) {
-      return d.keys().hasOnly(['title', 'icon', 'visibility', 'ownerId', 'ownerName', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName'])
+    // 📕 PDF 파일 정보: 이 자료 폴더의 .pdf, 50MB 미만 (Storage 규칙과 같은 기준)
+    function validFile(f, docId) {
+      return f is map
+        && f.keys().hasOnly(['name', 'size', 'path', 'url']) && f.keys().hasAll(['name', 'size', 'path', 'url'])
+        && f.name is string && f.name.size() > 0 && f.name.size() <= 200
+        && f.size is int && f.size > 0 && f.size < 50 * 1024 * 1024
+        && f.path is string && f.path.matches('^library/' + docId + '/[^/]+[.]pdf$')
+        && f.url is string && f.url.size() <= 2000;
+    }
+
+    function validMeta(d, docId) {
+      return d.keys().hasOnly(['kind', 'file', 'title', 'icon', 'visibility', 'ownerId', 'ownerName', 'createdAt', 'updatedAt', 'updatedBy', 'updatedByName'])
+        // 종류: 없으면 📝 문서, 'pdf' 면 📕 PDF. 파일 정보는 PDF 자료에만
+        && (!('kind' in d) || d.kind == 'pdf')
+        && (!('file' in d) || (d.get('kind', 'doc') == 'pdf' && validFile(d.file, docId)))
         && d.title is string && d.title.size() <= 200
         && d.icon is string && d.icon.size() <= 16
         && d.visibility in ['private', 'teachers', 'all']
@@ -63,11 +77,13 @@ service cloud.firestore {
     match /library/{docId} {
       allow read: if canRead(resource.data);
       allow create: if isStaff()
-        && validMeta(request.resource.data)
+        && validMeta(request.resource.data, docId)
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.createdAt == request.time;
       allow update: if canEdit(resource.data)
-        && validMeta(request.resource.data)
+        && validMeta(request.resource.data, docId)
+        // 문서 ↔ PDF 로 종류를 바꿀 수는 없음
+        && request.resource.data.get('kind', 'doc') == resource.data.get('kind', 'doc')
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.ownerName == resource.data.ownerName
         && request.resource.data.createdAt == resource.data.createdAt
@@ -85,6 +101,7 @@ service cloud.firestore {
           && exists(/databases/$(db)/documents/library/$(docId)) == false
           && existsAfter(/databases/$(db)/documents/library/$(docId))
           && metaAfter().ownerId == request.auth.uid
+          && metaAfter().get('kind', 'doc') == 'doc'
           && isStaff()
           && validBody(request.resource.data);
         allow update: if part == 'main' && canEdit(meta()) && validBody(request.resource.data)

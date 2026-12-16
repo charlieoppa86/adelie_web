@@ -186,8 +186,17 @@ Socket.IO 서버(`realtime/`)를 없애고 Firebase로 옮깁니다. 웹은 Fire
   - 저장소: **Firestore** `library/{id}`(목록 정보) + `library/{id}/body/main`(본문 JSON) — 목록을 볼 때 본문은 안 받음
   - 역할 사본: Firestore · Storage 규칙은 RTDB를 못 읽으므로 함수 **`syncRole`**이 `users/{uid}/role` → Firestore `roles/{uid}`로 복사 (학생이면 지움). 새 강사 · 관리자는 역할만 지정하면 자동
   - 사본이 없거나 틀리면 자료실에 들어올 때 호출형 함수 **`syncMyRole`**이 RTDB 역할을 다시 복사 (권한은 안 올라감)
-  - 검증: `npm run test:library` (60개: 권한 표 · 목록 질의 · 이미지 업로드/삭제. dev 에뮬레이터를 끄고 실행)
+  - 검증: `npm run test:library` (권한 표 · 목록 질의 · 이미지 업로드/삭제. dev 에뮬레이터를 끄고 실행)
   - **운영 배포 전 할 일**: Firestore(asia-northeast3) · Storage 콘솔에서 만들기(Storage는 Blaze 요금제), `firebase deploy --only firestore,storage,functions` (2026-11-28 완료 — 운영 Firestore는 asia-northeast3)
+- [x] **D2 📕 자료실 PDF 올리기** (2026-12-17, 로컬 에뮬레이터에서 검증):
+  - 강사 · 관리자가 자료 목록 위 **📕 PDF 올리기**로 PDF(50MB 미만)를 올리면 PDF 자료가 하나 생김 (제목 = 파일 이름, 🔒 나만 보기로 시작)
+  - 공유 범위 · 권한은 문서 자료와 똑같음 (🔒 나만 보기 → 👩‍🏫 선생과 공유 → 🌏 모두에게 공유, 학생은 읽기만)
+  - 보기: 브라우저 내장 PDF 보기(iframe) + 새 탭에서 열기. 고칠 수 있는 사람은 **파일 바꾸기** (새 파일을 붙이고 예전 파일은 지움)
+  - 저장: Firestore `library/{id}`에 `kind: "pdf"` + `file {name, size, path, url}` (본문 없음) · Storage `library/{id}/…pdf`
+  - 규칙: 파일 정보는 PDF 자료에만, 이 자료 폴더의 .pdf 경로만 / 문서 ↔ PDF 종류 바꾸기 금지 / Storage는 PDF 자료 폴더에만 PDF 올리기
+  - 학생은 Storage를 직접 못 읽고, 읽을 수 있는 자료 정보의 다운로드 주소로만 봄 (이미지와 같은 방식 — 공유를 좁혀도 이미 받은 주소는 그대로 열림)
+  - 검증: `npm run test:library` (110개)
+  - **운영 배포 할 일**: 앱 푸시 + `firebase deploy --only firestore:rules` · `deploy --only storage --interactive --force` (사용자 확인 후)
 - 이후: 뽀모도로·통계·배지, 음성·화상, **모바일 전용 UI** (데스크톱과 다른 구성으로 따로 설계)
 
 - 2026-11-25: 화면의 역할 이름 "선생 아델리" → **"강사 아델리"** (랜딩과 통일). 내부 역할 값은 `teacher` 그대로
