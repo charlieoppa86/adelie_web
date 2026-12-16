@@ -323,6 +323,8 @@ const BANNER_GROUND = 797;
 const BANNER_BG = "#282828";
 const BANNER_GOLD = "#bfb08a";
 
+/** 전구 불빛이 한 칸 옮겨 가는 시간(초) — globals.css 의 .bulb-chase 한 바퀴(3칸)와 맞춤 */
+const BULB_STEP = 0.35;
 const BULB_COLORS = ["#ff4d5e", "#ffd23f", "#3ddc84", "#3fa9ff", "#ff7ad9", "#ff9f1c"];
 /** 현수막 둘레 전구 자리: 위 · 아래 가장자리에 약 22px 간격 (양옆 · 모서리는 기둥과 겹쳐서 뺌). r 은 전구가 바깥을 향하도록 돌리는 각도 */
 function bannerBulbs(bx: number, by: number, w: number, h: number) {
@@ -371,20 +373,36 @@ function EventBanner() {
           stroke="#44566a"
           strokeWidth="1.4"
         />
+        {/* 가독성: 판 전체(배경 · 테두리 · 이미지)를 함께 채도 ↑ · 대비 ↑ → 금색 글씨는 더 선명하게, 흰 글씨는 더 밝게, 배경은 더 어둡게 */}
+        <defs>
+          <filter id="event-banner-pop" colorInterpolationFilters="sRGB">
+            <feColorMatrix type="saturate" values="1.9" />
+            <feComponentTransfer>
+              <feFuncR type="linear" slope="1.25" intercept="-0.1" />
+              <feFuncG type="linear" slope="1.25" intercept="-0.1" />
+              <feFuncB type="linear" slope="1.25" intercept="-0.1" />
+            </feComponentTransfer>
+          </filter>
+        </defs>
         {/* 그림자 + 판 + 금색 이중 테두리 (원본 이미지와 같은 비율) */}
         <rect x={bx + 3} y={by + 4} width={w} height={h} rx="2" fill="#163a57" opacity=".25" />
-        <rect x={bx} y={by} width={w} height={h} rx="2" fill={BANNER_BG} />
-        <rect x={bx + 3} y={by + 3} width={w - 6} height={h - 6} fill="none" stroke={BANNER_GOLD} strokeWidth="1.2" />
-        <rect x={bx + 4.6} y={by + 4.6} width={w - 9.2} height={h - 9.2} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".5" />
-        <image href={BANNER.src} x={bx + (w - imgW) / 2} y={by + (h - imgH) / 2} width={imgW} height={imgH} />
-        {/* 가장자리 꼬마전구: 판 둘레 전선 + 바깥쪽으로 매달린 형형색색 전구 (번갈아 깜빡임) */}
+        <g filter="url(#event-banner-pop)">
+          <rect x={bx} y={by} width={w} height={h} rx="2" fill={BANNER_BG} />
+          <rect x={bx + 3} y={by + 3} width={w - 6} height={h - 6} fill="none" stroke={BANNER_GOLD} strokeWidth="1.2" />
+          <rect x={bx + 4.6} y={by + 4.6} width={w - 9.2} height={h - 9.2} fill="none" stroke={BANNER_GOLD} strokeOpacity=".45" strokeWidth=".5" />
+          <image href={BANNER.src} x={bx + (w - imgW) / 2} y={by + (h - imgH) / 2} width={imgW} height={imgH} />
+        </g>
+        {/* 가장자리 꼬마전구: 판 둘레 전선 + 바깥쪽으로 매달린 형형색색 전구.
+            세 개마다 하나씩 불이 들어오고, 그 자리가 시계 방향으로 돌아감 (bulb-chase, globals.css) */}
         <rect x={bx - 2} y={by - 2} width={w + 4} height={h + 4} rx="3" fill="none" stroke="#1d2b38" strokeWidth="1.2" />
         {bannerBulbs(bx, by, w, h).map((b, i) => (
           <g key={i} transform={`translate(${b.x} ${b.y}) rotate(${b.r})`}>
             <rect x="-1.6" y="-1" width="3.2" height="3" rx=".6" fill="#44566a" />
-            <circle cy="6" r="6" fill={b.c} opacity=".28" className="twinkle" style={{ animationDelay: `${(i % 7) * 0.33}s` }} />
-            <ellipse cy="5.6" rx="2.7" ry="3.6" fill={b.c} className="twinkle" style={{ animationDelay: `${(i % 7) * 0.33}s` }} />
-            <ellipse cx="-.9" cy="4.4" rx=".8" ry="1.2" fill="#fff" opacity=".7" />
+            <g className="bulb-chase" style={{ animationDelay: `${(i % 3) * BULB_STEP - BULB_STEP * 3}s` }}>
+              <circle cy="6" r="7" fill={b.c} opacity=".4" />
+              <ellipse cy="5.6" rx="2.8" ry="3.7" fill={b.c} />
+              <ellipse cx="-.9" cy="4.4" rx=".8" ry="1.2" fill="#fff" opacity=".8" />
+            </g>
           </g>
         ))}
       </svg>

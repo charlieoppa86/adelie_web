@@ -173,6 +173,13 @@ body {
 .fish-jump { transform-box: fill-box; animation: fish-jump 7s ease-in-out infinite; opacity: 0; }
 .steam { animation: steam 2.2s ease-in-out infinite; }
 @keyframes twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+/* 행사 현수막 꼬마전구: 3칸 중 1칸만 켜지고, 켜진 자리가 한 칸씩 돌아감 (한 칸 0.35s × 3 = 1.05s, MapArt BULB_STEP) */
+.bulb-chase { animation: bulb-chase 1.05s linear infinite; }
+@keyframes bulb-chase {
+  0%, 30% { opacity: 1; }
+  34%, 96% { opacity: 0.22; }
+  100% { opacity: 1; }
+}
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
 @keyframes fish-jump {
   0%, 70% { transform: translate(0, 30px) rotate(-40deg); opacity: 0; }
@@ -346,7 +353,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .orca-swim, .bird-glide, .spout, .chick-wiggle, .dm-pop, .wx-in, .wx-out, .wx-sun, .wx-blizzard, .wx-wind, .wx-aurora, .wx-stars, .wx-fog, .wx-diamond, .wx-rain, .wx-banner-emoji { animation: none !important; }
   .wx-banner { animation: wx-in 0.2s both; }
-  .twinkle, .bob, .fish-jump, .steam, .bubble-pop, .called-ring, .snowfall, .aurora-sway, .whale { animation: none !important; }
+  .twinkle, .bulb-chase, .bob, .fish-jump, .steam, .bubble-pop, .called-ring, .snowfall, .aurora-sway, .whale { animation: none !important; }
   .fish-jump { opacity: 0; }
 }
 
